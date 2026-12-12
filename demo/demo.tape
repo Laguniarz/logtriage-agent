@@ -1,7 +1,6 @@
-# Nagranie demo do README. Wymaga VHS (https://github.com/charmbracelet/vhs) i klucza w .env.
-# Uruchom z głównego katalogu repo:  vhs demo/demo.tape
-# Komentarze w nagraniu są po angielsku, bo VHS gubi polskie znaki przy wpisywaniu.
-# Koszt jednego nagrania: ok. 0,10 USD (2 klasyfikacje na Haiku + agent na Opusie).
+# Demo recording for the README. Needs VHS (https://github.com/charmbracelet/vhs) and a key in .env.
+# Run from the repository root:  vhs demo/demo.tape
+# Cost of one recording: about $0.10 (2 classifications on Haiku + one agent run on Opus).
 
 Output demo/demo.gif
 
@@ -16,7 +15,7 @@ Set Theme "Catppuccin Mocha"
 Set TypingSpeed 35ms
 Set WindowBar Colorful
 
-# przygotowanie (niewidoczne): krótki prompt, środowisko z uv, czysty ekran
+# setup (hidden): short prompt, uv environment, clean screen
 Hide
 Type "export VIRTUAL_ENV_DISABLE_PROMPT=1 PS1='\[\e[1;36m\]logtriage\[\e[0m\] $ ' && source .venv/bin/activate && clear"
 Enter
@@ -39,7 +38,7 @@ Sleep 600ms
 Type "logtriage classify data/samples/tickets.csv --id INC-1001 INC-1003"
 Sleep 400ms
 Enter
-Wait+Screen@60s /koszt:/
+Wait+Screen@60s /cost:/
 Sleep 4s
 
 Type "clear"
@@ -50,5 +49,5 @@ Sleep 600ms
 Type "logtriage -v triage data/samples/logs.json data/samples/tickets.csv --id INC-1001"
 Sleep 400ms
 Enter
-Wait+Screen@180s /przebieg:/
+Wait+Screen@180s /trace:/
 Sleep 6s

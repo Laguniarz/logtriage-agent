@@ -1,21 +1,20 @@
-"""Wczytywanie logów (JSON / JSON Lines) i zgłoszeń (CSV) do listy obiektów Incident.
+"""Loading logs (JSON / JSON Lines) and tickets (CSV) into Incident objects.
 
-Zasada: błędny rekord nie zatrzymuje wczytywania. Trafia do listy błędów z numerem
-rekordu, a poprawne rekordy przechodzą dalej (decyzja C1 w DECISIONS.md).
+Rule: a bad record does not stop loading. It goes to an error list with its record
+number, and the valid records go through (decision C1 in DECISIONS.md).
 
-Strefy czasowe: daty bez strefy w logach traktujemy jako UTC (serwery zwykle logują w UTC),
-a w zgłoszeniach jako czas lokalny (ludzie piszą „10.12.2026 03:25” po polsku).
-Obie strefy da się zmienić: LOGTRIAGE_LOG_TZ i LOGTRIAGE_TICKET_TZ.
+Time zones: timestamps without a zone are read in log_tz for logs (servers usually log
+in UTC) and in ticket_tz for tickets (people write "10.12.2026 03:25" in local time).
+Both come from Settings.
 """
 
 import csv
 import json
-import os
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
@@ -26,7 +25,7 @@ from logtriage.models import Incident, Source
 @dataclass(frozen=True)
 class LoadError:
     file: str
-    record: int  # numer rekordu liczony od 1 (dla CSV: wiersz danych, bez nagłówka)
+    record: int  # 1-based record number (for CSV: data row, header excluded)
     error: str
 
 
@@ -41,7 +40,7 @@ class LoadResult:
 
 
 def _first(record: dict[str, Any], *keys: str) -> Any:
-    """Zwraca wartość pierwszego istniejącego i niepustego klucza (różne nazwy tego samego pola)."""
+    """Value of the first present, non-empty key (different names for the same field)."""
     for key in keys:
         value = record.get(key)
         if value not in (None, ""):
@@ -50,10 +49,7 @@ def _first(record: dict[str, Any], *keys: str) -> Any:
 
 
 def _build(tz: str, **fields: Any) -> Incident:
-    """Tworzy Incident, pomijając brakujące pola, żeby pydantic zgłosił je jako wymagane.
-
-    tz to strefa dla dat zapisanych bez strefy (np. „10.12.2026 03:25”).
-    """
+    """Builds an Incident, dropping missing fields so pydantic reports them as required."""
     data = {key: value for key, value in fields.items() if value is not None}
     return Incident.model_validate(data, context={"tz": ZoneInfo(tz)})
 
@@ -65,7 +61,7 @@ def _short_error(exc: ValidationError) -> str:
 def log_record_to_incident(
     record: dict[str, Any], default_id: str, tz: str = DEFAULT_LOG_TZ
 ) -> Incident:
-    """Mapuje jeden wpis logu na Incident. Rzuca ValidationError, gdy dane są błędne."""
+    """Maps one log entry to an Incident. Raises ValidationError for bad data."""
     return _build(
         tz,
         id=str(_first(record, "id", "event_id") or default_id),
@@ -82,7 +78,7 @@ def log_record_to_incident(
 def ticket_row_to_incident(
     row: dict[str, Any], default_id: str, tz: str = DEFAULT_TICKET_TZ
 ) -> Incident:
-    """Mapuje jeden wiersz CSV ze zgłoszeniem na Incident."""
+    """Maps one CSV ticket row to an Incident."""
     return _build(
         tz,
         id=str(_first(row, "ticket_id", "id") or default_id),
@@ -110,7 +106,7 @@ def load_logs_json(path: str | Path, tz: str = DEFAULT_LOG_TZ) -> LoadResult:
     result = LoadResult()
     for number, record in enumerate(_read_json_records(path), start=1):
         if not isinstance(record, dict):
-            result.errors.append(LoadError(path.name, number, "rekord nie jest obiektem JSON"))
+            result.errors.append(LoadError(path.name, number, "record is not a JSON object"))
             continue
         try:
             result.incidents.append(log_record_to_incident(record, f"{path.stem}-{number}", tz))
@@ -132,33 +128,24 @@ def load_tickets_csv(path: str | Path, tz: str = DEFAULT_TICKET_TZ) -> LoadResul
 
 
 def load_file(
-    path: str | Path, log_tz: str | None = None, ticket_tz: str | None = None
+    path: str | Path, log_tz: str = DEFAULT_LOG_TZ, ticket_tz: str = DEFAULT_TICKET_TZ
 ) -> LoadResult:
-    """Wczytuje jeden plik. Strefy domyślne: z LOGTRIAGE_LOG_TZ / LOGTRIAGE_TICKET_TZ."""
+    """Loads one file, choosing the loader by extension."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix in (".json", ".jsonl"):
-        return load_logs_json(path, log_tz or _env_tz("LOGTRIAGE_LOG_TZ", DEFAULT_LOG_TZ))
+        return load_logs_json(path, log_tz)
     if suffix == ".csv":
-        return load_tickets_csv(
-            path, ticket_tz or _env_tz("LOGTRIAGE_TICKET_TZ", DEFAULT_TICKET_TZ)
-        )
-    raise ValueError(f"nieobsługiwany format pliku: {path.suffix} ({path.name})")
-
-
-def _env_tz(name: str, default: str) -> str:
-    value = os.getenv(name, default)
-    try:
-        ZoneInfo(value)  # zła nazwa ma dać czytelny błąd od razu, a nie przy każdym rekordzie
-    except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise ValueError(f"{name}: nieznana strefa czasowa {value!r}") from exc
-    return value
+        return load_tickets_csv(path, ticket_tz)
+    raise ValueError(f"unsupported file format: {path.suffix} ({path.name})")
 
 
 def load_many(
-    paths: Iterable[str | Path], log_tz: str | None = None, ticket_tz: str | None = None
+    paths: Iterable[str | Path],
+    log_tz: str = DEFAULT_LOG_TZ,
+    ticket_tz: str = DEFAULT_TICKET_TZ,
 ) -> LoadResult:
-    """Wczytuje wiele plików i zwraca incydenty posortowane po czasie."""
+    """Loads several files and returns incidents sorted by time."""
     result = LoadResult()
     for path in paths:
         result.extend(load_file(path, log_tz, ticket_tz))

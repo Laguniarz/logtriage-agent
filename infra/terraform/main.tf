@@ -7,11 +7,11 @@ locals {
   deploy_lambda = var.image_tag != ""
 }
 
-# ---------------- S3: wejście (incoming/) i wyniki (results/) ----------------
+# ---------------- S3: input (incoming/) and results (results/) ----------------
 
 resource "aws_s3_bucket" "data" {
   bucket_prefix = "${local.name}-"
-  force_destroy = true # projekt demonstracyjny: terraform destroy usuwa też pliki
+  force_destroy = true # demo project: terraform destroy also deletes the files
 }
 
 resource "aws_s3_bucket_public_access_block" "data" {
@@ -43,7 +43,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
   }
 }
 
-# Tylko połączenia szyfrowane (HTTPS) do bucketu.
+# Encrypted connections (HTTPS) only.
 resource "aws_s3_bucket_policy" "tls_only" {
   bucket = aws_s3_bucket.data.id
   policy = jsonencode({
@@ -60,15 +60,15 @@ resource "aws_s3_bucket_policy" "tls_only" {
   depends_on = [aws_s3_bucket_public_access_block.data]
 }
 
-# ---------------- ECR: rejestr obrazu Lambdy ----------------
+# ---------------- ECR: Lambda image registry ----------------
 
 resource "aws_ecr_repository" "app" {
   name                 = local.name
-  image_tag_mutability = "IMMUTABLE" # tag zawsze wskazuje ten sam obraz
+  image_tag_mutability = "IMMUTABLE" # a tag always points to the same image
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = true # skan podatności przy każdym pushu
+    scan_on_push = true # vulnerability scan on every push
   }
 }
 
@@ -77,7 +77,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description  = "Trzymaj 5 ostatnich obrazów"
+      description  = "Keep the last 5 images"
       selection = {
         tagStatus   = "any"
         countType   = "imageCountMoreThan"
@@ -88,16 +88,16 @@ resource "aws_ecr_lifecycle_policy" "app" {
   })
 }
 
-# ---------------- Secrets Manager: klucz API Anthropic ----------------
-# Terraform tworzy tylko "pojemnik" na sekret. Wartość wpisujesz poleceniem aws CLI
-# (patrz README w tym katalogu), więc klucz nigdy nie trafia do kodu ani do terraform.tfstate.
+# ---------------- Secrets Manager: Anthropic API key ----------------
+# Terraform only creates the secret "container". The value is set with the aws CLI
+# (see the README in this directory), so the key never reaches the code or terraform.tfstate.
 
 resource "aws_secretsmanager_secret" "anthropic" {
   name                    = "${local.name}/anthropic-api-key"
-  recovery_window_in_days = 0 # demo: pozwala od razu usunąć i odtworzyć sekret
+  recovery_window_in_days = 0 # demo: allows deleting and recreating the secret right away
 }
 
-# ---------------- IAM: rola Lambdy z minimalnymi uprawnieniami ----------------
+# ---------------- IAM: Lambda role with least privilege ----------------
 
 resource "aws_iam_role" "lambda" {
   name = "${local.name}-lambda"
@@ -124,10 +124,17 @@ resource "aws_iam_role_policy" "lambda" {
         Resource = "${aws_s3_bucket.data.arn}/${local.input_prefix}*"
       },
       {
-        Sid      = "WriteResults"
+        # GetObject on results/ is needed for HeadObject (idempotency check).
+        Sid      = "ReadWriteResults"
         Effect   = "Allow"
-        Action   = "s3:PutObject"
+        Action   = ["s3:PutObject", "s3:GetObject"]
         Resource = "${aws_s3_bucket.data.arn}/${local.output_prefix}*"
+      },
+      {
+        Sid      = "SendFailedEvents"
+        Effect   = "Allow"
+        Action   = "sqs:SendMessage"
+        Resource = aws_sqs_queue.failed.arn
       },
       {
         Sid      = "ReadApiKey"
@@ -161,7 +168,7 @@ resource "aws_lambda_function" "app" {
   image_uri     = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
   architectures = ["x86_64"]
   memory_size   = 512
-  timeout       = 300 # 5 min: plik z 50 incydentami na Haiku mieści się z zapasem
+  timeout       = 300 # 50 incidents x ~2 s / 4 workers is ~25 s; the handler stops 30 s early
 
   environment {
     variables = {
@@ -170,10 +177,33 @@ resource "aws_lambda_function" "app" {
       LOGTRIAGE_PROMPT        = "v2"
       LOGTRIAGE_EFFORT        = "low"
       LOGTRIAGE_MAX_INCIDENTS = tostring(var.max_incidents_per_file)
+      LOGTRIAGE_WORKERS       = "4"
     }
   }
 
   depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.lambda]
+}
+
+# Async invocations (S3 events): one retry, then the event goes to SQS instead of being lost.
+# SQS is free up to 1M requests a month, and an idle queue costs nothing.
+resource "aws_sqs_queue" "failed" {
+  name                      = "${local.name}-failed"
+  message_retention_seconds = 1209600 # 14 days, the maximum
+  sqs_managed_sse_enabled   = true
+}
+
+resource "aws_lambda_function_event_invoke_config" "app" {
+  count = local.deploy_lambda ? 1 : 0
+
+  function_name                = aws_lambda_function.app[0].function_name
+  maximum_retry_attempts       = 1
+  maximum_event_age_in_seconds = 3600
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.failed.arn
+    }
+  }
 }
 
 resource "aws_lambda_permission" "s3" {
@@ -187,7 +217,7 @@ resource "aws_lambda_permission" "s3" {
   source_account = data.aws_caller_identity.current.account_id
 }
 
-# Wyzwalacz tylko dla incoming/. Wyniki idą do results/, więc Lambda nie wywoła samej siebie.
+# Trigger only for incoming/. Results go to results/, so the Lambda never triggers itself.
 resource "aws_s3_bucket_notification" "incoming" {
   count  = local.deploy_lambda ? 1 : 0
   bucket = aws_s3_bucket.data.id
@@ -201,9 +231,9 @@ resource "aws_s3_bucket_notification" "incoming" {
   depends_on = [aws_lambda_permission.s3]
 }
 
-# ---------------- Budżet: e-mail, gdy koszty AWS rosną ----------------
-# Uwaga: to budżet całego konta AWS. Koszt API Claude jest rozliczany przez Anthropic,
-# więc limit wydatków trzeba ustawić także w console.anthropic.com.
+# ---------------- Budget: e-mail when AWS costs grow ----------------
+# Note: this is a budget for the whole AWS account. The Claude API is billed by Anthropic,
+# so a spending limit has to be set in console.anthropic.com as well.
 
 resource "aws_budgets_budget" "monthly" {
   name         = "${local.name}-monthly"

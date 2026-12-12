@@ -1,4 +1,4 @@
-# Skopiuj do terraform.tfvars (plik jest w .gitignore) i uzupełnij.
-alert_email = "twoj-adres@example.com"
+# Copy to terraform.tfvars (the file is in .gitignore) and fill in.
+alert_email = "you@example.com"
 # region             = "eu-central-1"
 # monthly_budget_usd = 5

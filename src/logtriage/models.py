@@ -1,4 +1,4 @@
-"""Wspólny model danych: każdy log i każde zgłoszenie staje się obiektem Incident."""
+"""Common data model: every log entry and every ticket becomes an Incident."""
 
 from datetime import UTC, datetime, tzinfo
 from enum import StrEnum
@@ -8,14 +8,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 
 
 class Source(StrEnum):
-    """Skąd pochodzi rekord."""
+    """Where a record comes from."""
 
     LOG = "log"
     TICKET = "ticket"
 
 
 class Severity(StrEnum):
-    """Znormalizowany poziom ważności, od najmniej do najbardziej poważnego."""
+    """Normalised severity, from least to most serious."""
 
     DEBUG = "debug"
     INFO = "info"
@@ -24,7 +24,7 @@ class Severity(StrEnum):
     CRITICAL = "critical"
 
 
-# Różne systemy nazywają poziomy po swojemu. Sprowadzamy je do jednej skali.
+# Every system names its levels differently. We map them onto one scale.
 SEVERITY_ALIASES: dict[str, Severity] = {
     "debug": Severity.DEBUG,
     "trace": Severity.DEBUG,
@@ -38,19 +38,19 @@ SEVERITY_ALIASES: dict[str, Severity] = {
     "critical": Severity.CRITICAL,
     "fatal": Severity.CRITICAL,
     "emerg": Severity.CRITICAL,
-    # priorytety zgłoszeń w stylu ITIL
+    # ITIL-style ticket priorities
     "p1": Severity.CRITICAL,
     "p2": Severity.ERROR,
     "p3": Severity.WARNING,
     "p4": Severity.INFO,
 }
 
-# Formaty dat spotykane w danych poza ISO 8601 (który pydantic obsługuje sam).
+# Date formats seen in the data besides ISO 8601 (which pydantic handles itself).
 EXTRA_DATETIME_FORMATS = ("%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%Y/%m/%d %H:%M:%S")
 
 
 class Incident(BaseModel):
-    """Jeden rekord do analizy, niezależnie od tego, czy przyszedł z logów, czy ze zgłoszeń."""
+    """One record to analyse, whether it came from logs or from tickets."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
 
@@ -70,7 +70,7 @@ class Incident(BaseModel):
     def normalize_severity(cls, value: Any) -> Severity:
         key = str(value).strip().lower()
         if key not in SEVERITY_ALIASES:
-            raise ValueError(f"nieznany poziom ważności: {value!r}")
+            raise ValueError(f"unknown severity: {value!r}")
         return SEVERITY_ALIASES[key]
 
     @field_validator("service", mode="before")
@@ -87,13 +87,13 @@ class Incident(BaseModel):
                     return datetime.strptime(value.strip(), fmt)
                 except ValueError:
                     continue
-        return value  # ISO 8601 i epoch (liczba) obsłuży pydantic
+        return value  # ISO 8601 and epoch numbers are handled by pydantic
 
     @field_validator("timestamp", mode="after")
     @classmethod
     def to_utc(cls, value: datetime, info: ValidationInfo) -> datetime:
-        # Data bez strefy jest w strefie podanej przez loader (context={"tz": ...}),
-        # domyślnie w UTC. Wynik zawsze sprowadzamy do UTC, żeby dało się porównywać czasy.
+        # A timestamp without a zone is in the zone given by the loader
+        # (context={"tz": ...}), UTC by default. Everything is stored in UTC.
         if value.tzinfo is None:
             zone: tzinfo = (info.context or {}).get("tz") or UTC
             value = value.replace(tzinfo=zone)

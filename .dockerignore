@@ -1,4 +1,4 @@
-# nic z tego nie powinno trafić do obrazu (sekrety, śmieci, ciężkie katalogi)
+# none of this belongs in the image (secrets, clutter, heavy directories)
 .env
 .env.*
 !.env.example

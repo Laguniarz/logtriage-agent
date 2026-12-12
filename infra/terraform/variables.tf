@@ -1,11 +1,11 @@
 variable "region" {
-  description = "Region AWS. Frankfurt, żeby dane klienta zostały w UE."
+  description = "AWS region. Frankfurt, so customer data stays in the EU."
   type        = string
   default     = "eu-central-1"
 }
 
 variable "project" {
-  description = "Prefiks nazw zasobów."
+  description = "Resource name prefix."
   type        = string
   default     = "logtriage"
 }
@@ -23,24 +23,24 @@ variable "model" {
 }
 
 variable "max_incidents_per_file" {
-  description = "Limit incydentów na plik: zabezpieczenie kosztów przed ogromnym plikiem."
+  description = "Max incidents per file: a cost guard against huge files."
   type        = number
   default     = 50
 }
 
 variable "retention_days" {
-  description = "Po ilu dniach usuwać pliki z S3 i logi (minimalizacja danych)."
+  description = "Days after which S3 files and logs are deleted (data minimisation)."
   type        = number
   default     = 14
 }
 
 variable "monthly_budget_usd" {
-  description = "Miesięczny budżet AWS, po przekroczeniu którego przychodzi e-mail."
+  description = "Monthly AWS budget; an e-mail is sent when it is exceeded."
   type        = number
   default     = 5
 }
 
 variable "alert_email" {
-  description = "Adres e-mail na alerty budżetu."
+  description = "E-mail address for budget alerts."
   type        = string
 }

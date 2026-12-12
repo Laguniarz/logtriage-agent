@@ -1,4 +1,4 @@
-"""Testy wczytywania plików JSON, JSON Lines i CSV."""
+"""Loading JSON, JSON Lines and CSV files."""
 
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ def test_sample_tickets():
     first = result.incidents[0]
     assert first.id == "INC-1001"
     assert first.severity == Severity.CRITICAL
-    assert '"Płatność nieudana"' in first.message  # cudzysłowy w CSV wczytane poprawnie
+    assert '"Płatność nieudana"' in first.message  # quoted CSV field read correctly
 
 
 def test_missing_field_reported_as_required():
@@ -64,12 +64,12 @@ def test_non_object_record(tmp_path):
 
 
 def test_unsupported_format(tmp_path):
-    with pytest.raises(ValueError, match="nieobsługiwany"):
+    with pytest.raises(ValueError, match="unsupported"):
         load_file(tmp_path / "data.xml")
 
 
 def test_ticket_naive_time_is_polish_local_time():
-    # „10.12.2026 03:25” wpisane przez człowieka to czas polski (UTC+1 w grudniu).
+    # '10.12.2026 03:25' typed by a person is Polish local time (UTC+1 in December).
     result = load_tickets_csv(SAMPLES / "tickets.csv")
     inc = next(i for i in result.incidents if i.id == "INC-1002")
     assert inc.timestamp.isoformat() == "2026-12-10T02:25:00+00:00"
@@ -81,7 +81,7 @@ def test_log_naive_time_is_utc():
     assert naive.timestamp.isoformat() == "2026-12-10T02:20:00+00:00"
 
 
-def test_timezone_from_env_and_summer_time(tmp_path, monkeypatch):
+def test_ticket_timezone_parameter_and_summer_time(tmp_path):
     path = tmp_path / "t.csv"
     path.write_text(
         "ticket_id,created_at,service,priority,description\n"
@@ -89,14 +89,21 @@ def test_timezone_from_env_and_summer_time(tmp_path, monkeypatch):
         "T2,2026-07-01T12:00:00Z,shop,P3,jawna strefa\n",
         encoding="utf-8",
     )
-    summer = load_file(path).incidents  # domyślnie Europe/Warsaw, latem UTC+2
+    summer = load_file(path).incidents  # Europe/Warsaw by default, UTC+2 in summer
     assert summer[0].timestamp.hour == 10
-    assert summer[1].timestamp.hour == 12  # data ze strefą nie jest przesuwana
+    assert summer[1].timestamp.hour == 12  # a timestamp with a zone is not shifted
+    assert load_file(path, ticket_tz="UTC").incidents[0].timestamp.hour == 12
+
+
+def test_log_timezone_parameter():
+    result = load_many([SAMPLES / "logs.json"], log_tz="Europe/Warsaw")
+    naive = next(i for i in result.incidents if i.raw.get("ts") == "10.12.2026 02:20:00")
+    assert naive.timestamp.isoformat() == "2026-12-10T01:20:00+00:00"
+
+
+def test_loaders_ignore_environment(monkeypatch):
+    # Only config.get_settings() reads LOGTRIAGE_*; loaders get the zone as a parameter.
     monkeypatch.setenv("LOGTRIAGE_TICKET_TZ", "UTC")
-    assert load_file(path).incidents[0].timestamp.hour == 12
-
-
-def test_unknown_timezone_is_clear_error(tmp_path, monkeypatch):
-    monkeypatch.setenv("LOGTRIAGE_LOG_TZ", "Mars/Olympus")
-    with pytest.raises(ValueError, match="LOGTRIAGE_LOG_TZ"):
-        load_file(SAMPLES / "logs.json")
+    result = load_tickets_csv(SAMPLES / "tickets.csv")
+    inc = next(i for i in result.incidents if i.id == "INC-1002")
+    assert inc.timestamp.isoformat() == "2026-12-10T02:25:00+00:00"

@@ -1,8 +1,12 @@
-"""Narzędzia agenta (function calling).
+"""Agent tools (function calling).
 
-Każde narzędzie ma: model pydantic opisujący wejście (z niego powstaje schemat JSON dla API
-i walidacja), opis dla modelu oraz funkcję w Pythonie. Narzędzia nie rzucają wyjątków do
-pętli agenta: błąd wraca do modelu jako tool_result z is_error=True, żeby mógł się poprawić.
+Each tool has a pydantic input model (which becomes the JSON schema for the API and the
+validation of the arguments), a description for the model and a Python function. Tools
+never raise into the agent loop: an error goes back to the model as a tool_result with
+is_error=True, so it can correct itself.
+
+Tool descriptions, argument descriptions and messages returned to the model are in Polish,
+like the prompts (see the language note in config.py).
 """
 
 import json
@@ -14,15 +18,18 @@ from pathlib import Path
 from typing import Any
 
 from anthropic import transform_schema
+from anthropic.types import ToolParam
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from logtriage.models import Incident, Severity
 
 SEVERITY_ORDER = list(Severity)
-MAX_RESULT_CHARS = 6000  # nie zalewamy kontekstu modelu ogromnymi wynikami
+MAX_RESULT_CHARS = 6000  # do not flood the model's context with huge results
+WORD = re.compile(r"\w+")
+MIN_PREFIX = 4  # "timeout" matches "timeouts", but "pool" does not match "spool"
 
 
-# ---------- wejścia narzędzi ----------
+# ---------- tool inputs ----------
 
 
 class SearchLogsInput(BaseModel):
@@ -68,7 +75,7 @@ class IncidentSummaryInput(BaseModel):
     actions: list[str] = Field(description="Zalecane następne kroki.")
 
 
-# ---------- implementacja ----------
+# ---------- implementation ----------
 
 
 @dataclass(frozen=True)
@@ -78,17 +85,28 @@ class Tool:
     input_model: type[BaseModel]
     run: Callable[[Any], str]
 
-    def definition(self) -> dict[str, Any]:
+    def definition(self) -> ToolParam:
         return {
             "name": self.name,
             "description": self.description,
             "input_schema": transform_schema(self.input_model),
-            "strict": True,  # API gwarantuje, że argumenty pasują do schematu
+            "strict": True,  # the API guarantees the arguments match the schema
         }
 
 
+def tokenize(text: str) -> set[str]:
+    return {word.lower() for word in WORD.findall(text)}
+
+
+def term_matches(term: str, words: set[str]) -> bool:
+    """Whole-word match, or a prefix match for longer terms (simple stemming)."""
+    if term in words:
+        return True
+    return len(term) >= MIN_PREFIX and any(word.startswith(term) for word in words)
+
+
 class ToolBox:
-    """Narzędzia działające na wczytanych rekordach i (mockowanym) statusie usług."""
+    """Tools working on the loaded records and on the (mocked) service status."""
 
     def __init__(
         self,
@@ -100,6 +118,11 @@ class ToolBox:
         self.service_status = service_status
         self.reports_dir = reports_dir
         self.known_ids = {r.id for r in records}
+        # Tokenised once, not on every search.
+        self._words = {
+            r.id: tokenize(" ".join(filter(None, [r.message, r.title, r.service, r.host])))
+            for r in records
+        }
         self.tools = {
             tool.name: tool
             for tool in (
@@ -128,11 +151,11 @@ class ToolBox:
             )
         }
 
-    def definitions(self) -> list[dict[str, Any]]:
+    def definitions(self) -> list[ToolParam]:
         return [tool.definition() for tool in self.tools.values()]
 
     def execute(self, name: str, raw_input: dict[str, Any]) -> tuple[str, bool]:
-        """Uruchamia narzędzie. Zwraca (treść wyniku, czy_błąd)."""
+        """Runs a tool. Returns (result text, is_error)."""
         tool = self.tools.get(name)
         if tool is None:
             return f"Nieznane narzędzie: {name}", True
@@ -142,7 +165,7 @@ class ToolBox:
             return f"Błędne argumenty: {exc.errors(include_url=False)}", True
         try:
             output = tool.run(args)
-        except Exception as exc:  # narzędzie nie może wywrócić agenta
+        except Exception as exc:  # a tool must never crash the agent
             return f"Błąd narzędzia {name}: {exc}", True
         if len(output) > MAX_RESULT_CHARS:
             output = output[:MAX_RESULT_CHARS] + "\n... (wynik obcięty)"
@@ -151,28 +174,31 @@ class ToolBox:
     # --- search_logs ---
 
     def search_logs(self, args: SearchLogsInput) -> str:
-        terms = [t for t in re.split(r"\W+", args.query.lower()) if t]
+        terms = sorted(tokenize(args.query))
         if not terms:
             return "Puste zapytanie."
-        hits: list[tuple[int, Incident]] = []
+        service = args.service.strip().lower() if args.service else None
+        min_rank = SEVERITY_ORDER.index(args.min_severity) if args.min_severity else 0
+
+        scored: list[tuple[tuple[float, ...], Incident]] = []
         for record in self.records:
-            if args.service and record.service != args.service.strip().lower():
+            if service and record.service != service:
                 continue
             if args.around and abs(record.timestamp - args.around) > timedelta(
                 minutes=args.minutes
             ):
                 continue
-            if args.min_severity and SEVERITY_ORDER.index(record.severity) < SEVERITY_ORDER.index(
-                args.min_severity
-            ):
+            rank = SEVERITY_ORDER.index(record.severity)
+            if rank < min_rank:
                 continue
-            haystack = " ".join(
-                filter(None, [record.message, record.title, record.service, record.host])
-            ).lower()
-            score = sum(term in haystack for term in terms)
-            if score:
-                hits.append((score, record))
-        hits.sort(key=lambda h: (-h[0], h[1].timestamp))
+            matched = sum(term_matches(t, self._words[record.id]) for t in terms)
+            if not matched:
+                continue
+            distance = abs((record.timestamp - args.around).total_seconds()) if args.around else 0.0
+            # Ranking: more query terms matched, then more severe, then closer in time.
+            scored.append(((-matched, -rank, distance, record.timestamp.timestamp()), record))
+
+        scored.sort(key=lambda item: item[0])
         rows = [
             {
                 "id": r.id,
@@ -182,10 +208,14 @@ class ToolBox:
                 "severity": r.severity,
                 "host": r.host,
                 "message": r.message,
+                "matched_terms": -key[0],
             }
-            for _, r in hits[: args.limit]
+            for key, r in scored[: args.limit]
         ]
-        return json.dumps({"total_matches": len(hits), "results": rows}, ensure_ascii=False)
+        return json.dumps(
+            {"total_matches": len(scored), "query_terms": terms, "results": rows},
+            ensure_ascii=False,
+        )
 
     # --- get_service_status ---
 
@@ -203,6 +233,7 @@ class ToolBox:
         safe_id = re.sub(r"[^A-Za-z0-9_.-]", "_", args.incident_id)
         self.reports_dir.mkdir(parents=True, exist_ok=True)
         path = self.reports_dir / f"{safe_id}.md"
+        # The report is for the on-call engineer, so it is in Polish like the model's content.
         lines = [
             f"# {args.title}",
             "",
@@ -226,4 +257,5 @@ class ToolBox:
 
 
 def load_service_status(path: str | Path) -> dict[str, dict[str, Any]]:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    data: dict[str, dict[str, Any]] = json.loads(Path(path).read_text(encoding="utf-8"))
+    return data

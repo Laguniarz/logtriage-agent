@@ -1,7 +1,7 @@
-"""Pętla agenta: Claude wywołuje narzędzia, my je wykonujemy, aż model zwróci raport.
+"""Agent loop: Claude calls tools, we run them, until the model returns a report.
 
-Ręczna pętla (zamiast gotowego Tool Runnera z SDK), bo chcemy kontrolować:
-limit kroków, logowanie każdego kroku do pliku, koszt i weryfikację dowodów.
+A hand-written loop (instead of the SDK's Tool Runner), because we want control over:
+the step limit, a trace of every step on disk, cost, and evidence verification.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from typing import Any
 
 import anthropic
 from anthropic import transform_schema
+from anthropic.types import MessageParam, OutputConfigParam, ToolResultBlockParam
 from pydantic import ValidationError
 
 from logtriage.classifier import TRANSIENT_ERRORS, ClassificationError
@@ -33,21 +34,21 @@ DEFAULT_MAX_STEPS = 8
 
 
 def _short(data: dict[str, Any], limit: int = 110) -> str:
-    """Argumenty narzędzia do logu: pełne są w runs/*.json, tu tylko początek."""
+    """Tool arguments for the log line. The full arguments are in runs/*.json."""
     text = json.dumps(data, ensure_ascii=False)
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 class AgentError(ClassificationError):
-    """Agent nie doszedł do poprawnego raportu."""
+    """The agent did not reach a valid report."""
 
 
 @dataclass
 class Step:
-    """Jeden krok pętli: jedno wywołanie API i narzędzia, które model w nim zlecił."""
+    """One loop step: one API call and the tools the model requested in it."""
 
     number: int
-    stop_reason: str
+    stop_reason: str | None
     input_tokens: int
     output_tokens: int
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
@@ -63,7 +64,7 @@ class AgentResult:
     output_tokens: int
     cost_usd: float | None
     latency_s: float
-    unknown_evidence: list[str]  # id podane przez model, których nie ma w danych (halucynacje)
+    unknown_evidence: list[str]  # IDs cited by the model that are not in the data
     trace_path: Path | None
 
 
@@ -79,7 +80,7 @@ class TriageAgent:
         self.toolbox = toolbox
         self.settings = settings or get_settings()
         if self.settings.prompt_version not in AGENT_PROMPTS:
-            raise ValueError(f"nieznana wersja promptu: {self.settings.prompt_version}")
+            raise ValueError(f"unknown prompt version: {self.settings.prompt_version}")
         self.system_prompt = AGENT_PROMPTS[self.settings.prompt_version]
         self.client = client or anthropic.Anthropic(max_retries=self.settings.max_retries)
         self.max_steps = max_steps
@@ -87,8 +88,12 @@ class TriageAgent:
 
     def run(self, incident: Incident) -> AgentResult:
         started = time.perf_counter()
-        messages: list[dict[str, Any]] = [{"role": "user", "content": build_user_message(incident)}]
+        messages: list[MessageParam] = [{"role": "user", "content": build_user_message(incident)}]
         tools = self.toolbox.definitions()
+        output_config: OutputConfigParam = {
+            "effort": self.settings.effort,
+            "format": {"type": "json_schema", "schema": REPORT_SCHEMA},
+        }
         steps: list[Step] = []
 
         for number in range(1, self.max_steps + 1):
@@ -99,14 +104,11 @@ class TriageAgent:
                     system=self.system_prompt,
                     tools=tools,
                     messages=messages,
-                    output_config={
-                        "effort": self.settings.effort,
-                        "format": {"type": "json_schema", "schema": REPORT_SCHEMA},
-                    },
+                    output_config=output_config,
                 )
             except TRANSIENT_ERRORS as exc:
                 self._save_trace(incident, steps, error=str(exc))
-                raise AgentError(f"{incident.id}: API niedostępne ({type(exc).__name__})") from exc
+                raise AgentError(f"{incident.id}: API unavailable ({type(exc).__name__})") from exc
 
             step = Step(
                 number,
@@ -115,11 +117,11 @@ class TriageAgent:
                 response.usage.output_tokens,
             )
             steps.append(step)
-            # Odpowiedź modelu dodajemy w całości (z blokami myślenia), bez zmian.
+            # The model's answer goes back unchanged, thinking blocks included.
             messages.append({"role": "assistant", "content": response.content})
 
             if response.stop_reason == "tool_use":
-                results = []
+                results: list[ToolResultBlockParam] = []
                 for block in response.content:
                     if block.type != "tool_use":
                         continue
@@ -133,11 +135,11 @@ class TriageAgent:
                         }
                     )
                     log.info(
-                        "krok %d: %s(%s)%s",
+                        "step %d: %s(%s)%s",
                         number,
                         block.name,
                         _short(block.input),
-                        " -> BŁĄD" if is_error else "",
+                        " -> ERROR" if is_error else "",
                     )
                     results.append(
                         {
@@ -147,7 +149,7 @@ class TriageAgent:
                             "is_error": is_error,
                         }
                     )
-                # Wszystkie wyniki w jednej wiadomości (obsługa równoległych wywołań).
+                # All results in one message (supports parallel tool calls).
                 messages.append({"role": "user", "content": results})
                 continue
 
@@ -156,18 +158,18 @@ class TriageAgent:
                 return self._finish(incident, report, steps, response.model, started)
 
             self._save_trace(incident, steps, error=f"stop_reason={response.stop_reason}")
-            raise AgentError(f"{incident.id}: nieoczekiwany stop_reason={response.stop_reason}")
+            raise AgentError(f"{incident.id}: unexpected stop_reason={response.stop_reason}")
 
-        self._save_trace(incident, steps, error="limit kroków")
-        raise AgentError(f"{incident.id}: przekroczono limit {self.max_steps} kroków")
+        self._save_trace(incident, steps, error="step limit")
+        raise AgentError(f"{incident.id}: exceeded the limit of {self.max_steps} steps")
 
     def _parse_report(self, response: Any, incident: Incident, steps: list[Step]) -> TriageReport:
         text = next((b.text for b in response.content if b.type == "text"), "")
         try:
             return TriageReport.model_validate_json(text)
         except ValidationError as exc:
-            self._save_trace(incident, steps, error=f"walidacja raportu: {exc.error_count()}")
-            raise AgentError(f"{incident.id}: raport niezgodny ze schematem") from exc
+            self._save_trace(incident, steps, error=f"report validation: {exc.error_count()}")
+            raise AgentError(f"{incident.id}: report does not match the schema") from exc
 
     def _finish(
         self,
@@ -181,7 +183,9 @@ class TriageAgent:
         output_tokens = sum(s.output_tokens for s in steps)
         unknown = [e for e in report.evidence_ids if e not in self.toolbox.known_ids]
         if unknown:
-            log.warning("%s: model podał nieistniejące dowody: %s", incident.id, unknown)
+            log.warning(
+                "%s: the model cited evidence that does not exist: %s", incident.id, unknown
+            )
         result = AgentResult(
             incident_id=incident.id,
             report=report,
@@ -204,11 +208,11 @@ class TriageAgent:
         report: TriageReport | None = None,
         error: str | None = None,
     ) -> Path | None:
-        """Zapisuje przebieg (kroki, narzędzia, tokeny, wynik) jako JSON do katalogu runs/."""
+        """Saves the run (steps, tools, tokens, result) as JSON in runs/."""
         if self.runs_dir is None:
             return None
         self.runs_dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
         path = self.runs_dir / f"{incident.id}-{stamp}.json"
         trace = {
             "incident_id": incident.id,

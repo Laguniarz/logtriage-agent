@@ -1,5 +1,8 @@
-"""Prompty systemowe. Każda wersja ma własną stałą, żeby ewaluacja (etap 4)
-mogła je porównać."""
+"""System prompts. Each version is a separate constant so the evaluation can compare them.
+
+The prompts are in Polish on purpose: the model answers in the language of the on-call
+team. Changing a prompt changes the results, so a change means a new version, not an edit.
+"""
 
 from logtriage.models import Incident
 
@@ -32,8 +35,8 @@ Zasady:
 - Pisz po polsku, zwięźle.
 """
 
-# v2 = v1 + doprecyzowane reguły graniczne + przykłady (few-shot).
-# Przykłady celowo NIE pochodzą ze zbioru ewaluacyjnego, inaczej wynik byłby zawyżony.
+# v2 = v1 + rules for borderline cases + few-shot examples.
+# The examples are deliberately NOT taken from the eval set, otherwise the score would be inflated.
 SYSTEM_PROMPT_V2 = (
     SYSTEM_PROMPT_V1
     + """
@@ -67,7 +70,7 @@ PROMPTS = {"v1": SYSTEM_PROMPT_V1, "v2": SYSTEM_PROMPT_V2}
 
 
 def build_user_message(incident: Incident) -> str:
-    """Zamienia Incident na tekst dla modelu. Dane w tagach XML oddzielają je od instrukcji."""
+    """Turns an Incident into the user message. XML tags separate the data from instructions."""
     lines = [
         f"source: {incident.source}",
         f"timestamp_utc: {incident.timestamp.isoformat()}",

@@ -35,7 +35,8 @@ Sprzątanie: `terraform -chdir=infra/terraform destroy -var alert_email=x@exampl
 ## Bezpieczeństwo i koszty
 
 - Klucz API nie jest w kodzie, obrazie, zmiennych Lambdy ani w `terraform.tfstate`.
-- Rola Lambdy może tylko: czytać `incoming/*`, pisać `results/*`, czytać jeden sekret, pisać logi.
+- Rola Lambdy może tylko: czytać `incoming/*`, czytać i pisać `results/*` (sprawdzenie, czy plik
+  był już przetworzony), czytać jeden sekret, pisać logi i wysyłać do kolejki nieudanych zdarzeń.
 - Bucket: brak dostępu publicznego, szyfrowanie, tylko HTTPS, pliki usuwane po 14 dniach.
 - Lambda reaguje tylko na `incoming/`, a pisze do `results/`, więc nie wywoła samej siebie.
 - Limit 50 incydentów na plik i budżet AWS z alertem e-mail. Limit wydatków na API ustaw
@@ -43,3 +44,18 @@ Sprzątanie: `terraform -chdir=infra/terraform destroy -var alert_email=x@exampl
 - Szacunek kosztów przy małym ruchu: Lambda i S3 mieszczą się w darmowym limicie,
   Secrets Manager ok. 0,40 USD/mies., ECR kilka centów miesięcznie (0,10 USD za GB).
   Klasyfikacja na Haiku: ok. 0,0003 USD za incydent.
+
+## Odporność na błędy
+
+- Zdarzenie z S3 może przyjść dwa razy. Wynik ma w metadanych `source-etag` pliku wejściowego,
+  więc powtórka dla tego samego pliku jest pomijana bez wywołań API.
+- Na 30 s przed limitem czasu Lambda przestaje brać nowe incydenty i zapisuje częściowy wynik
+  (nieprzetworzone mają `"skipped": "time budget"`). Taki wynik nie blokuje ponowienia.
+- Nieudane wywołanie jest ponawiane raz, potem zdarzenie trafia do kolejki SQS
+  (darmowy limit: milion zapytań miesięcznie). Podgląd:
+
+```bash
+QUEUE=$(terraform -chdir=infra/terraform output -raw failed_events_queue)
+aws sqs get-queue-attributes --queue-url "$QUEUE" --attribute-names ApproximateNumberOfMessages
+aws sqs receive-message --queue-url "$QUEUE" --max-number-of-messages 1
+```

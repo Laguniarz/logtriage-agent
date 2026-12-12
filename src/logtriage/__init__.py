@@ -1,3 +1,3 @@
-"""LogTriage Agent: klasyfikacja incydentów IT z pomocą Claude."""
+"""LogTriage Agent: first-pass triage of IT incidents with Claude."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

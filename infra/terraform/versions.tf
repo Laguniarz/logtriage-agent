@@ -8,8 +8,8 @@ terraform {
     }
   }
 
-  # Stan lokalnie (projekt demonstracyjny). W zespole: backend "s3" z blokadą,
-  # żeby dwie osoby nie nadpisały sobie stanu.
+  # Local state (demo project). In a team: an "s3" backend with locking,
+  # so two people cannot overwrite each other's state.
 }
 
 provider "aws" {

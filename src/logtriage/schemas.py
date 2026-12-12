@@ -1,5 +1,9 @@
-"""Schemat wyniku klasyfikacji. Ten sam model pydantic służy jako schemat dla API
-(structured output) i jako walidacja odpowiedzi po naszej stronie."""
+"""Output schema. The same pydantic model is the JSON schema sent to the API
+(structured output) and the validation of the answer on our side.
+
+Field descriptions and class docstrings end up in the schema the model reads,
+so they are in Polish like the prompts (see the language note in config.py).
+"""
 
 from enum import StrEnum
 
@@ -18,10 +22,10 @@ class Category(StrEnum):
 
 
 class Priority(StrEnum):
-    P1 = "P1"  # awaria krytyczna, klienci lub przychód dotknięci teraz
-    P2 = "P2"  # poważna degradacja ważnej usługi
-    P3 = "P3"  # problem ograniczony albo ryzyko awarii w przyszłości
-    P4 = "P4"  # drobiazg, kosmetyka, brak wpływu na działanie
+    P1 = "P1"  # critical outage, customers or revenue affected now
+    P2 = "P2"  # serious degradation of an important service
+    P3 = "P3"  # limited problem or a risk of failure within days
+    P4 = "P4"  # minor, cosmetic, no operational impact
 
 
 class Classification(BaseModel):

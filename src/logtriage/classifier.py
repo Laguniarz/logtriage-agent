@@ -1,16 +1,16 @@
-"""Klasyfikacja jednego incydentu przez Claude ze structured output.
+"""Single-incident classification with Claude and structured output.
 
-Warstwy obsługi błędów:
-1. Sieć, limity (429), przeciążenie (529), błędy 5xx: ponawia samo SDK (max_retries,
-   z wykładniczym odstępem), więc nie piszemy własnej pętli na te przypadki.
-2. stop_reason inny niż end_turn (odmowa, ucięta odpowiedź): błąd ClassificationError,
-   bo powtórzenie tego samego zapytania zwykle da ten sam wynik.
-3. Odpowiedź niezgodna ze schematem po naszej stronie (np. confidence > 1): jedna
-   ponowna próba, potem ClassificationError.
+Error handling layers:
+1. Network errors, rate limits (429), overload (529) and 5xx: retried by the SDK itself
+   (max_retries, exponential backoff), so there is no custom retry loop for them.
+2. stop_reason other than end_turn (refusal, truncated answer): ClassificationError,
+   because repeating the same request usually gives the same result.
+3. An answer that fails our own validation (e.g. confidence > 1): one more attempt,
+   then ClassificationError.
 
-Dlaczego messages.create, a nie messages.parse: parse waliduje JSON od razu, więc przy
-odmowie albo uciętej odpowiedzi rzuciłby błąd walidacji, zanim sprawdzimy stop_reason.
-Tu najpierw patrzymy na stop_reason, a dopiero potem walidujemy pydantic.
+Why messages.create and not messages.parse: parse validates the JSON straight away, so
+a refusal or a truncated answer would surface as a validation error before we could look
+at stop_reason. Here we check stop_reason first and validate with pydantic afterwards.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 import anthropic
 from anthropic import transform_schema
+from anthropic.types import MessageParam, OutputConfigParam
 from pydantic import ValidationError
 
 from logtriage.config import Settings, get_settings
@@ -32,18 +33,21 @@ from logtriage.schemas import Classification
 log = logging.getLogger(__name__)
 
 VALIDATION_ATTEMPTS = 2
+
 TRANSIENT_ERRORS = (
-    anthropic.APIConnectionError,  # obejmuje też APITimeoutError
+    anthropic.APIConnectionError,  # includes APITimeoutError
     anthropic.RateLimitError,
-    anthropic.InternalServerError,  # 5xx, w tym przeciążenie 529
+    anthropic.InternalServerError,  # 5xx, including 529 overloaded
 )
-# Schemat JSON dla API, wygenerowany z modelu pydantic. Ograniczenia, których API nie
-# obsługuje (np. zakres confidence), SDK przenosi do opisu, a my sprawdzamy je sami.
+
+# JSON schema for the API, generated from the pydantic model. Constraints the API does not
+# support (e.g. the confidence range) are moved into the description by the SDK, and we
+# check them ourselves.
 OUTPUT_SCHEMA = transform_schema(Classification)
 
 
 class ClassificationError(Exception):
-    """Nie udało się uzyskać poprawnej klasyfikacji."""
+    """No valid classification could be obtained."""
 
 
 @dataclass(frozen=True)
@@ -66,7 +70,7 @@ class Classifier:
     ) -> None:
         self.settings = settings or get_settings()
         if self.settings.prompt_version not in PROMPTS:
-            raise ValueError(f"nieznana wersja promptu: {self.settings.prompt_version}")
+            raise ValueError(f"unknown prompt version: {self.settings.prompt_version}")
         self.system_prompt = PROMPTS[self.settings.prompt_version]
         self.client = client or anthropic.Anthropic(max_retries=self.settings.max_retries)
 
@@ -74,42 +78,44 @@ class Classifier:
         started = time.perf_counter()
         input_tokens = output_tokens = 0
         last_problem = ""
-
+        messages: list[MessageParam] = [{"role": "user", "content": build_user_message(incident)}]
+        output_config: OutputConfigParam = {
+            "effort": self.settings.effort,
+            "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
+        }
         for attempt in range(1, VALIDATION_ATTEMPTS + 1):
             try:
                 response = self.client.messages.create(
                     model=self.settings.model,
                     max_tokens=self.settings.max_tokens,
                     system=self.system_prompt,
-                    messages=[{"role": "user", "content": build_user_message(incident)}],
-                    output_config={
-                        "effort": self.settings.effort,
-                        "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
-                    },
+                    messages=messages,
+                    output_config=output_config,
                 )
             except TRANSIENT_ERRORS as exc:
-                # SDK już ponowiło zapytanie max_retries razy. Błędy konfiguracji
-                # (zły klucz, zły model: 401, 400, 404) celowo przepuszczamy dalej,
-                # bo dotyczą każdego incydentu i trzeba je naprawić, a nie pominąć.
+                # The SDK has already retried max_retries times. Configuration errors
+                # (bad key, bad model: 401, 400, 404) deliberately pass through, because
+                # they affect every incident and must be fixed, not skipped.
                 raise ClassificationError(
-                    f"{incident.id}: API niedostępne po ponowieniach ({type(exc).__name__})"
+                    f"{incident.id}: API unavailable after retries ({type(exc).__name__})"
                 ) from exc
+
             input_tokens += response.usage.input_tokens
             output_tokens += response.usage.output_tokens
 
             if response.stop_reason == "refusal":
-                raise ClassificationError(f"{incident.id}: model odmówił odpowiedzi")
+                raise ClassificationError(f"{incident.id}: the model refused to answer")
             if response.stop_reason == "max_tokens":
                 raise ClassificationError(
-                    f"{incident.id}: odpowiedź ucięta, zwiększ LOGTRIAGE_MAX_TOKENS"
+                    f"{incident.id}: answer truncated, raise LOGTRIAGE_MAX_TOKENS"
                 )
 
             text = next((b.text for b in response.content if b.type == "text"), "")
             try:
                 classification = Classification.model_validate_json(text)
             except ValidationError as exc:
-                last_problem = f"walidacja odpowiedzi: {exc.error_count()} błędów"
-                log.warning("incydent %s, próba %d: %s", incident.id, attempt, last_problem)
+                last_problem = f"answer validation: {exc.error_count()} errors"
+                log.warning("incident %s, attempt %d: %s", incident.id, attempt, last_problem)
                 continue
 
             return ClassificationResult(
@@ -124,6 +130,5 @@ class Classifier:
             )
 
         raise ClassificationError(
-            f"{incident.id}: brak poprawnej odpowiedzi po {VALIDATION_ATTEMPTS} próbach "
-            f"({last_problem})"
+            f"{incident.id}: no valid answer after {VALIDATION_ATTEMPTS} attempts ({last_problem})"
         )

@@ -103,8 +103,14 @@ fałszywy alarm (niższa P1 precision). Na dyżurze wolę fałszywy alarm niż p
 dlatego domyślnie zostaje Haiku z promptem v2.
 
 Żadna pomyłka priorytetu nie przekroczyła jednego poziomu, a żadna z prób prompt injection
-nie zadziałała. Pełne tabele, wyniki dla 32 przypadków i omówienie błędów:
-[eval/RESULTS.md](eval/RESULTS.md).
+nie zadziałała.
+
+Model zwraca też pewność odpowiedzi, więc sprawdziłem, czy coś znaczy. U Haiku tak:
+średni błąd kalibracji (ECE) wynosi 0,051, a odpowiedzi z pewnością poniżej 0,7 (10,5%
+zgłoszeń) są w pełni trafne w 72% przypadków, wobec 84% dla reszty. To daje mierzalną
+regułę, kiedy eskalować. Opus ma rację częściej, niż deklaruje (ECE 0,12), więc ta sama
+reguła mniej mu pomaga. Pełne tabele, wyniki dla 32 przypadków i omówienie błędów
+(po angielsku): [eval/RESULTS.md](eval/RESULTS.md).
 
 ### Agent: czy narzędzia są warte dopłaty
 
@@ -151,7 +157,8 @@ uv run logtriage triage data/samples/logs.json data/samples/tickets.csv --id INC
 
 Kody wyjścia: `0` wszystko się udało, `1` część rekordów się nie powiodła,
 `2` błąd konfiguracji. Model, prompt i effort da się zmienić flagami
-(`--model`, `--prompt`, `--effort`) albo zmiennymi `LOGTRIAGE_*`.
+(`--model`, `--prompt`, `--effort`) albo zmiennymi `LOGTRIAGE_*`, które czyta jedno
+miejsce w kodzie (`config.py`), a ich lista jest w [.env.example](.env.example).
 
 **Docker** (obraz 247 MB, użytkownik bez roota):
 
@@ -163,10 +170,11 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Testy i ewaluacja:**
 
 ```bash
-uv run pytest                                   # 79 testów, bez wywołań API
+uv run pytest --cov                             # 105 testów, pokrycie ok. 98%, bez API
+uv run mypy                                     # ścisłe sprawdzanie typów
 uv run python scripts/run_eval.py --dry-run     # pokazuje, co by się uruchomiło
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
-uv run python scripts/run_agent_eval.py         # agent vs sama klasyfikacja, ok. 1 USD
+uv run python scripts/run_agent_eval.py --dry-run   # 4 konfiguracje x 3 przebiegi, ok. 3,80 USD
 uv run python scripts/compare_eval.py           # tabela porównawcza
 ```
 
@@ -196,11 +204,19 @@ Kilka decyzji, które warto wyjaśnić:
 - **Bucket** bez dostępu publicznego, z szyfrowaniem, tylko HTTPS, pliki znikają po 14 dniach.
 - **Koszty pod kontrolą**: limit 50 incydentów na plik, budżet AWS z alertem e-mail.
   Bez ruchu płaci się ok. 0,40 USD miesięcznie za sekret, reszta mieści się w darmowym limicie.
+- **Ponowienie nie kosztuje drugi raz.** S3 potrafi dostarczyć to samo zdarzenie więcej niż
+  raz. Plik wyniku zapamiętuje ETag pliku wejściowego, więc powtórzone zdarzenie dla tego
+  samego pliku jest pomijane, zanim pójdzie jakiekolwiek zapytanie do API.
+- **Nic nie ginie po cichu.** Praca kończy się 30 s przed limitem czasu Lambdy, a częściowy
+  wynik i tak jest zapisywany, z oznaczeniem nieprzetworzonych incydentów. Nieudane wywołanie
+  jest ponawiane raz, a potem trafia do kolejki SQS (przechowywanie 14 dni) zamiast przepaść.
+  Incydenty idą po 4 równolegle, żeby zmieścić się w limicie czasu z zapasem.
 
 ## CI
 
-GitHub Actions przy każdym pushu: ruff i pytest, skan sekretów gitleaks, budowa obrazu
-Docker z testem uruchomienia oraz `terraform fmt` i `validate`. Lokalnie te same
+GitHub Actions przy każdym pushu: ruff, ścisły mypy, pytest z progiem pokrycia 90%,
+skan sekretów gitleaks, budowa obrazu Docker z testem uruchomienia oraz `terraform fmt`
+i `validate`. Lokalnie te same
 sprawdzenia robi pre-commit. Skan sekretów nie jest tu na pokaz: na początku projektu
 GitHub zablokował mi push z prawdziwym kluczem w `.env.example`. Klucz unieważniłem,
 a gitleaks pilnuje, żeby to się nie powtórzyło.
@@ -218,6 +234,8 @@ src/logtriage/
   agent.py         pętla tool use
   evaluation.py    metryki i uruchamianie ewaluacji klasyfikacji
   agent_eval.py    ewaluacja agenta (trafność, dowody, koszt)
+  config.py        wszystkie ustawienia (zmienne LOGTRIAGE_*) w jednym miejscu
+  pricing.py       ceny modeli do liczenia kosztów
   cli.py           logtriage load | classify | triage
   aws_handler.py   handler Lambdy
 data/samples/      przykładowe logi i zgłoszenia (z celowo błędnymi rekordami)
@@ -238,8 +256,8 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 - Dane są syntetyczne. Prawdziwe logi są dłuższe, bardziej chaotyczne i wymagałyby
   anonimizacji przed wysłaniem do zewnętrznego API.
 - `get_service_status` to mock z pliku JSON, a nie prawdziwy monitoring.
-- Lambda przetwarza plik w całości w jednym wywołaniu. Przy dużych plikach trzeba by
-  dzielić pracę (np. SQS albo Batch API).
+- Lambda przetwarza do 50 incydentów z pliku w jednym wywołaniu. Przy dużych plikach
+  trzeba by dzielić pracę (np. kolejka zadań w SQS albo Batch API).
 
 ## Co dalej
 

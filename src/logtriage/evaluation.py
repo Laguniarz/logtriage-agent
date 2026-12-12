@@ -1,8 +1,12 @@
-"""Ewaluacja klasyfikatora na opisanym zbiorze przypadków (eval/cases.jsonl).
+"""Classifier evaluation on the labelled case set (eval/cases.jsonl).
 
-Każdy przypadek ma incydent i oczekiwany wynik. Pola oczekiwane są opcjonalne:
-brak category albo priority znaczy, że ta cecha nie jest oceniana w tym przypadku
-(np. przypadek celowo niejednoznaczny).
+Each case has an incident and an expected result. Expected fields are optional:
+a missing category or priority means that aspect is not scored for that case
+(e.g. a deliberately ambiguous case).
+
+Besides accuracy, the summary includes confidence calibration: does a confidence of 0.9
+really mean the answer is right about 90% of the time? The two-stage idea (escalate
+low-confidence answers to the agent) only makes sense if it does.
 """
 
 import json
@@ -22,6 +26,8 @@ from logtriage.models import Incident
 from logtriage.schemas import Category, Priority
 
 PRIORITY_RANK = {p: n for n, p in enumerate(Priority)}  # P1=0 ... P4=3
+CALIBRATION_BINS = (0.0, 0.5, 0.7, 0.85, 1.0)
+ESCALATION_THRESHOLDS = (0.5, 0.6, 0.7, 0.8)
 
 
 class Expected(BaseModel):
@@ -67,13 +73,15 @@ class CaseOutcome:
     review_ok: bool | None = None
 
 
-def score(case: EvalCase, run: int, result: ClassificationResult | None, error: str | None):
+def score(
+    case: EvalCase, run: int, result: ClassificationResult | None, error: str | None
+) -> CaseOutcome:
     outcome = CaseOutcome(
         case.id, run, case.tags, case.expected.model_dump(mode="json", exclude_none=True)
     )
     if result is None:
         outcome.error = error
-        # Błąd liczy się jako zła odpowiedź we wszystkich ocenianych cechach.
+        # An error counts as a wrong answer for every scored aspect.
         outcome.category_ok = False if case.expected.category else None
         outcome.priority_ok = False if case.expected.priority else None
         outcome.review_ok = False if case.expected.needs_human_review is not None else None
@@ -102,19 +110,80 @@ def _rate(values: list[bool | None]) -> float | None:
     return round(sum(scored) / len(scored), 3) if scored else None
 
 
+def calibration_points(outcomes: list[dict[str, Any]]) -> list[tuple[float, bool]]:
+    """(confidence, correct) pairs from outcome dicts, also from older saved results.
+
+    "Correct" means every scored aspect (category, priority) was right. Review-only cases
+    and failed calls have no confidence and are skipped.
+    """
+    points = []
+    for o in outcomes:
+        if o.get("error") or not o.get("predicted"):
+            continue
+        scored = [v for v in (o.get("category_ok"), o.get("priority_ok")) if v is not None]
+        if scored:
+            points.append((float(o["predicted"]["confidence"]), all(scored)))
+    return points
+
+
+def calibration(points: list[tuple[float, bool]]) -> dict[str, Any]:
+    """Accuracy per confidence bin, expected calibration error (ECE) and escalation options."""
+    if not points:
+        return {}
+    bins = []
+    ece = 0.0
+    edges = CALIBRATION_BINS
+    for low, high in zip(edges, edges[1:], strict=False):
+        last = high == edges[-1]
+        inside = [(c, ok) for c, ok in points if low <= c < high or (last and c == high)]
+        if not inside:
+            continue
+        conf = statistics.mean(c for c, _ in inside)
+        acc = sum(ok for _, ok in inside) / len(inside)
+        ece += len(inside) / len(points) * abs(acc - conf)
+        bins.append(
+            {
+                "range": f"{low:.2f}-{high:.2f}",
+                "n": len(inside),
+                "mean_confidence": round(conf, 3),
+                "accuracy": round(acc, 3),
+            }
+        )
+    escalation = []
+    for threshold in ESCALATION_THRESHOLDS:
+        low_conf = [ok for c, ok in points if c < threshold]
+        high_conf = [ok for c, ok in points if c >= threshold]
+        escalation.append(
+            {
+                "threshold": threshold,
+                "escalated_share": round(len(low_conf) / len(points), 3),
+                "accuracy_kept": round(sum(high_conf) / len(high_conf), 3) if high_conf else None,
+                "accuracy_escalated": round(sum(low_conf) / len(low_conf), 3) if low_conf else None,
+            }
+        )
+    return {"n": len(points), "ece": round(ece, 3), "bins": bins, "escalation": escalation}
+
+
+def _predicted(outcome: CaseOutcome) -> dict[str, Any]:
+    """The prediction of a successful call (only called for outcomes without an error)."""
+    assert outcome.predicted is not None
+    return outcome.predicted
+
+
 def summarize(outcomes: list[CaseOutcome]) -> dict[str, Any]:
-    """Metryki dla całego przebiegu."""
+    """Metrics for a whole run."""
     ok = [o for o in outcomes if o.error is None]
     latencies = sorted(o.latency_s for o in ok)
 
-    # P1 to najważniejsza klasa: przeoczona awaria krytyczna jest najdroższym błędem.
+    # P1 is the most important class: a missed critical outage is the most expensive mistake.
     p1_expected = [o for o in outcomes if o.expected.get("priority") == "P1"]
-    p1_predicted = [o for o in ok if o.predicted["priority"] == "P1"]
+    p1_predicted = [o for o in ok if _predicted(o)["priority"] == "P1"]
     p1_hits = [o for o in p1_expected if o.predicted and o.predicted["priority"] == "P1"]
 
     by_case: dict[str, set[tuple[str, str]]] = {}
     for o in ok:
-        by_case.setdefault(o.case_id, set()).add((o.predicted["category"], o.predicted["priority"]))
+        pred = _predicted(o)
+        by_case.setdefault(o.case_id, set()).add((pred["category"], pred["priority"]))
     runs_per_case = Counter(o.case_id for o in outcomes)
     repeated = [cid for cid, n in runs_per_case.items() if n > 1]
 
@@ -129,7 +198,7 @@ def summarize(outcomes: list[CaseOutcome]) -> dict[str, Any]:
         }
 
     confusion = Counter(
-        (o.expected["category"], o.predicted["category"])
+        (o.expected["category"], _predicted(o)["category"])
         for o in ok
         if o.expected.get("category") and not o.category_ok
     )
@@ -179,6 +248,7 @@ def summarize(outcomes: list[CaseOutcome]) -> dict[str, Any]:
         "category_confusions": [
             {"expected": e, "predicted": p, "count": n} for (e, p), n in confusion.most_common()
         ],
+        "calibration": calibration(calibration_points([asdict(o) for o in outcomes])),
     }
 
 

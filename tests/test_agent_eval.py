@@ -1,12 +1,19 @@
-"""Testy ewaluacji agenta: spójność danych i liczenie metryk (bez API)."""
+"""Agent evaluation: dataset consistency and metrics (no API)."""
 
 import json
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
 from logtriage.agent import TriageAgent
-from logtriage.agent_eval import load_agent_cases, run_agent_eval, summarize_agent
-from logtriage.classifier import Classifier
+from logtriage.agent_eval import (
+    load_agent_cases,
+    run_agent_eval,
+    score_agent_case,
+    summarize_agent,
+)
+from logtriage.classifier import ClassificationError, Classifier
 from logtriage.loaders import load_many
 from logtriage.tools import ToolBox, load_service_status
 
@@ -35,9 +42,9 @@ def test_dataset_is_consistent():
 
 
 def test_key_evidence_fits_default_search_window():
-    # Zgłoszenia mają czas polski bez strefy. Gdyby traktować go jak UTC (stary błąd),
-    # zgłoszenie „przesunęłoby się” o godzinę i przyczyna wypadłaby z domyślnego okna
-    # search_logs (30 min). T-A6 i T-A12 celowo mają przyczynę kilka godzin wcześniej.
+    # Tickets carry Polish local time without a zone. Read as UTC (the old bug), a ticket
+    # would shift by an hour and the cause would fall out of the default search_logs
+    # window (30 min). T-A6 and T-A12 deliberately have the cause hours earlier.
     cases, loaded = load_data()
     by_id = {i.id: i for i in loaded.incidents}
     for case in cases:
@@ -59,7 +66,8 @@ def test_agent_scoring(settings, tmp_path):
     toolbox = ToolBox(loaded.incidents, {}, tmp_path / "reports")
     agent = TriageAgent(toolbox, settings, client, runs_dir=None)
 
-    [outcome] = run_agent_eval([case], incidents, "agent", agent.run)
+    [outcome] = run_agent_eval([case], incidents, "agent", "claude-opus-5-5", agent.run)
+    assert outcome.model == "claude-opus-5-5" and outcome.run == 1
     assert outcome.category_ok and outcome.priority_ok
     assert outcome.evidence_hit is True
     assert outcome.unknown_evidence == ["NOPE-1"]
@@ -69,18 +77,20 @@ def test_agent_scoring(settings, tmp_path):
     assert summary["evidence_hit_rate"] == 1.0
     assert summary["hallucinated_evidence"] == 1
     assert summary["p1_recall"] == 1.0
+    assert summary["consistency"] is None and "spread" not in summary  # single run
 
 
 def test_baseline_and_errors(settings):
     cases, loaded = load_data()
     incidents = {i.id: i for i in loaded.incidents}
     two = [c for c in cases if c.id in ("T-A3", "T-A9")]
-    wrong = dict(VALID, category="access", priority="P2")  # T-A3: dobra kategoria, zły priorytet
+    wrong = dict(VALID, category="access", priority="P2")  # T-A3: right category, wrong priority
     client = FakeClient(
         fake_response(text=json.dumps(wrong)),
         fake_response(text="", stop_reason="refusal"),
     )
-    outs = run_agent_eval(two, incidents, "classify", Classifier(settings, client).classify)
+    classify = Classifier(settings, client).classify
+    outs = run_agent_eval(two, incidents, "classify", "claude-opus-5-5", classify)
     assert outs[0].category_ok and not outs[0].priority_ok and outs[0].priority_off_by == 2
     assert outs[0].evidence_hit is None
     assert outs[1].error and not outs[1].category_ok
@@ -89,3 +99,64 @@ def test_baseline_and_errors(settings):
     assert summary["errors"] == 1
     assert summary["category_acc"] == 0.5
     assert summary["evidence_hit_rate"] is None
+
+
+def test_repeats_spread_and_consistency():
+    cases, loaded = load_data()
+    incidents = {i.id: i for i in loaded.incidents}
+    case = next(c for c in cases if c.id == "T-A3")
+    expected = case.expected
+    answers = iter(
+        [
+            dict(VALID, category=str(expected["category"]), priority=str(expected["priority"])),
+            dict(VALID, category="other", priority=str(expected["priority"])),
+            dict(VALID, category=str(expected["category"]), priority=str(expected["priority"])),
+        ]
+    )
+
+    def run_one(_incident):
+        from logtriage.classifier import ClassificationResult
+        from logtriage.schemas import Classification
+
+        cls = Classification.model_validate(next(answers))
+        return ClassificationResult("id", cls, "m", 10, 10, 0.001, 0.5, 1)
+
+    seen = []
+    outs = run_agent_eval(
+        [case], incidents, "classify", "m", run_one, repeats=3, on_progress=seen.append
+    )
+    assert [o.run for o in outs] == [1, 2, 3]
+    assert len(seen) == 3
+    summary = summarize_agent(outs)
+    assert summary["runs"] == 3 and summary["calls"] == 3
+    assert summary["category_acc"] == pytest.approx(0.667, abs=1e-3)
+    assert summary["spread"]["category_acc"] == [0.0, 1.0]
+    assert summary["consistency"] == 0.0  # different answers between runs
+
+
+def test_agent_error_counts_as_missed_evidence():
+    cases, loaded = load_data()
+    incidents = {i.id: i for i in loaded.incidents}
+    case = cases[0]
+
+    def broken(_incident):
+        raise ClassificationError("exceeded the limit of 8 steps")
+
+    [outcome] = run_agent_eval([case], incidents, "agent", "m", broken)
+    assert outcome.error and outcome.evidence_hit is False
+    assert summarize_agent([outcome])["evidence_hit_rate"] == 0.0
+
+
+def test_bad_mode_and_missing_ticket():
+    cases, loaded = load_data()
+    incidents = {i.id: i for i in loaded.incidents}
+    with pytest.raises(ValueError, match="mode"):
+        run_agent_eval(cases, incidents, "magic", "m", lambda _: None)
+    with pytest.raises(ValueError, match="missing"):
+        run_agent_eval(cases, {}, "agent", "m", lambda _: None)
+
+
+def test_score_without_result():
+    cases, _ = load_data()
+    outcome = score_agent_case(cases[0], "classify", "m", 2, None, "boom")
+    assert outcome.error == "boom" and outcome.run == 2 and outcome.evidence_hit is None

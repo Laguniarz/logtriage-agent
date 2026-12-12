@@ -1,6 +1,6 @@
 ## 2026-12-12: Model w chmurze (Claude API) + wdrożenie w AWS
 **Wybrałem:** hostowany model Claude wywoływany przez API Anthropic
-**Dlaczego:** gent opiera się na ustrukturyzowanym wyniku (JSON ze schematem)
+**Dlaczego:** Agent opiera się na ustrukturyzowanym wyniku (JSON ze schematem)
 i wywoływaniu narzędzi, a w tym duże modele są wyraźnie lepsze. Nie muszę
 kupować ani utrzymywać GPU, płacę tylko za faktyczne zapytania.
 **Odrzuciłem:** lokalny model (Ollama na RTX 5060 8 GB), bo na RTX5060 z 8GB VRAM
@@ -9,7 +9,7 @@ jest wyraźnie słabszy w generowaniu ustrukturyzowanych odpowiedzi
  oraz w wywoływaniu funkcji / narzędzi
 **Konsekwencje:** koszt za zapytanie, dane wysyłane do zewnętrznego API można
 to załagodzić używając Claude na Amazon Bedrock, czyli wykorzystywać model wywoływany
-przez konto AWS klienta, z uprawineniami IAM zamiast klucza API
+przez konto AWS klienta, z uprawnieniami IAM zamiast klucza API
 
 # 2026-12-12: Hosting aplikacji: AWS zamiast serwera domowego
 **Wybrałem:** wdrożenie agenta (kontenera) w AWS przez Terraform.

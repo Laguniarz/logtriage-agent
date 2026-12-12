@@ -1,4 +1,4 @@
-"""Testy pętli agenta na atrapie API."""
+"""The agent loop against a fake API."""
 
 import json
 from types import SimpleNamespace
@@ -63,7 +63,7 @@ def test_full_loop(toolbox, settings, incident, tmp_path):
     second_call = client.messages.calls[1]["messages"]
     assert [m["role"] for m in second_call] == ["user", "assistant", "user"]
     results = second_call[2]["content"]
-    assert len(results) == 2  # oba wyniki w jednej wiadomości
+    assert len(results) == 2  # both results in a single message
     assert {r["tool_use_id"] for r in results} == {"tu_0", "tu_1"}
 
 
@@ -77,7 +77,7 @@ def test_tool_error_goes_back_to_model(toolbox, settings, incident, tmp_path):
 
 def test_step_limit(toolbox, settings, incident, tmp_path):
     client = FakeClient(*[tool_use(("search_logs", {"query": "db"})) for _ in range(3)])
-    with pytest.raises(AgentError, match="limit 3"):
+    with pytest.raises(AgentError, match="limit of 3 steps"):
         make_agent(toolbox, settings, client, tmp_path, max_steps=3).run(incident)
 
 
@@ -89,7 +89,7 @@ def test_hallucinated_evidence_flagged(toolbox, settings, incident, tmp_path):
 
 def test_invalid_report(toolbox, settings, incident, tmp_path):
     client = FakeClient(final({"category": "database"}))
-    with pytest.raises(AgentError, match="schematem"):
+    with pytest.raises(AgentError, match="does not match the schema"):
         make_agent(toolbox, settings, client, tmp_path).run(incident)
 
 

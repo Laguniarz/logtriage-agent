@@ -1,38 +1,64 @@
-"""Etap 4: porównuje zapisane przebiegi ewaluacji i zapisuje tabelę do eval/RESULTS.md.
+"""Compares saved evaluation runs and writes the tables to eval/RESULTS.md.
 
-Uruchom:  uv run python scripts/compare_eval.py [eval/results/*.json]
-Domyślnie bierze najnowszy przebieg dla każdej konfiguracji (model, prompt, effort,
-liczba przypadków). Wyniki agenta (eval/results/agent-*.json) trafiają do osobnej tabeli.
+Usage:  uv run python scripts/compare_eval.py [eval/results/*.json]
+By default it takes the latest run for each configuration (model, prompt, effort, number
+of cases). Calibration is recomputed from the saved outcomes, so older runs get it too
+without new API calls. The latest agent run (eval/results/agent-*.json) gets its own table.
+Everything below "## Conclusions" in RESULTS.md is written by hand and kept as is.
 """
 
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
+from logtriage.evaluation import calibration, calibration_points
+
+RESULTS = Path("eval/results")
+OUTPUT = Path("eval/RESULTS.md")
+MARKER = "## Conclusions"
+
 COLUMNS = {
-    "n_cases": "przypadki",
+    "n_cases": "cases",
     "model": "model",
     "prompt_version": "prompt",
     "effort": "effort",
-    "runs": "wywołania",
-    "errors": "błędy",
-    "category_acc": "kategoria",
-    "priority_acc": "priorytet",
-    "priority_within_1": "priorytet ±1",
-    "both_acc": "oba",
+    "runs": "calls",
+    "errors": "errors",
+    "category_acc": "category",
+    "priority_acc": "priority",
+    "priority_within_1": "priority ±1",
+    "both_acc": "both",
     "p1_recall": "P1 recall",
     "p1_precision": "P1 precision",
     "review_acc": "review",
-    "consistency": "powtarzalność",
-    "cost_per_case_usd": "USD/przypadek",
-    "latency_avg_s": "śr. czas [s]",
+    "consistency": "consistency",
+    "cost_per_case_usd": "USD/case",
+    "latency_avg_s": "avg time [s]",
+}
+
+AGENT_COLUMNS = {
+    "config": "configuration",
+    "runs": "runs",
+    "errors": "errors",
+    "category_acc": "category",
+    "priority_acc": "priority",
+    "both_acc": "both",
+    "both_spread": "both (min-max)",
+    "p1_recall": "P1 recall",
+    "evidence_hit_rate": "right evidence",
+    "hallucinated_evidence": "made-up evidence",
+    "consistency": "consistency",
+    "avg_steps": "avg steps",
+    "cost_per_case_usd": "USD/case",
+    "latency_avg_s": "avg time [s]",
 }
 
 
 def to_markdown(df: pd.DataFrame) -> str:
-    header = "| " + " | ".join(df.columns) + " |"
+    header = "| " + " | ".join(map(str, df.columns)) + " |"
     sep = "| " + " | ".join("---" for _ in df.columns) + " |"
     rows = [
         "| " + " | ".join("" if pd.isna(v) else str(v) for v in row) + " |" for row in df.values
@@ -40,63 +66,77 @@ def to_markdown(df: pd.DataFrame) -> str:
     return "\n".join([header, sep, *rows])
 
 
-AGENT_COLUMNS = {
-    "mode": "tryb",
-    "model": "model",
-    "cases": "przypadki",
-    "errors": "błędy",
-    "category_acc": "kategoria",
-    "priority_acc": "priorytet",
-    "both_acc": "oba",
-    "p1_recall": "P1 recall",
-    "evidence_hit_rate": "trafny dowód",
-    "hallucinated_evidence": "zmyślone dowody",
-    "avg_steps": "śr. kroki",
-    "cost_per_case_usd": "USD/przypadek",
-    "latency_avg_s": "śr. czas [s]",
-}
+def calibration_table(records: list[dict[str, Any]]) -> str:
+    rows = []
+    for r in records:
+        cal = calibration(calibration_points(r["outcomes"]))
+        if not cal:
+            continue
+        bins = ", ".join(f"{b['range']}: {b['accuracy']} (n={b['n']})" for b in cal["bins"])
+        at07 = next((e for e in cal["escalation"] if e["threshold"] == 0.7), None)
+        rows.append(
+            {
+                "configuration": f"{r['model']} / {r['prompt_version']} / {r['n_cases']}",
+                "ECE": cal["ece"],
+                "accuracy by confidence": bins,
+                "escalated below 0.7": at07["escalated_share"] if at07 else None,
+                "accuracy kept": at07["accuracy_kept"] if at07 else None,
+                "accuracy escalated": at07["accuracy_escalated"] if at07 else None,
+            }
+        )
+    return to_markdown(pd.DataFrame(rows))
 
 
 def agent_table(path: Path) -> str:
-    """Tabela z najnowszego przebiegu ewaluacji agenta (agent vs sama klasyfikacja)."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    cfg = data["config"]
+    config, summaries = data["config"], data["summary"]
+    if "configs" not in config:  # first format: one agent model vs one baseline model
+        models = {"agent": config["agent_model"], "classify": config["baseline_model"]}
+        summaries = {f"{mode}/{models[mode]}": s for mode, s in summaries.items()}
     rows = []
-    for mode, summary in data["summary"].items():
-        model = cfg["agent_model"] if mode == "agent" else cfg["baseline_model"]
-        rows.append({"mode": mode, "model": model, **summary})
+    for key, summary in summaries.items():
+        spread = summary.get("spread", {}).get("both_acc")
+        rows.append(
+            {
+                "config": key,
+                **summary,
+                "both_spread": f"{spread[0]}-{spread[1]}" if spread else None,
+            }
+        )
     df = pd.DataFrame(rows)
-    return to_markdown(df[list(AGENT_COLUMNS)].rename(columns=AGENT_COLUMNS))
+    return to_markdown(df[[c for c in AGENT_COLUMNS if c in df]].rename(columns=AGENT_COLUMNS))
 
 
 def main() -> None:
-    results = Path("eval/results")
     paths = [Path(p) for p in sys.argv[1:]] or sorted(
-        p for p in results.glob("*.json") if not p.name.startswith("agent-")
+        p for p in RESULTS.glob("*.json") if not p.name.startswith("agent-")
     )
-    agent_runs = sorted(results.glob("agent-*.json"))
+    agent_runs = sorted(RESULTS.glob("agent-*.json"))
     if not paths:
-        sys.exit("Brak wyników. Najpierw uruchom scripts/run_eval.py")
+        sys.exit("No results yet. Run scripts/run_eval.py first.")
 
     records = []
     for path in paths:
         data = json.loads(path.read_text(encoding="utf-8"))
-        records.append({**data["config"], **data["summary"], "file": path.name})
+        records.append(
+            {**data["config"], **data["summary"], "outcomes": data["outcomes"], "file": path.name}
+        )
     df = pd.DataFrame(records)
     df = df.sort_values("file").drop_duplicates(
         ["model", "prompt_version", "effort", "n_cases"], keep="last"
     )
+    latest = [r for r in records if r["file"] in set(df["file"])]
     table = (
         df[list(COLUMNS)]
         .rename(columns=COLUMNS)
-        .sort_values(["przypadki", "model", "prompt"], ascending=[False, True, True])
+        .sort_values(["cases", "model", "prompt"], ascending=[False, True, True])
     )
 
     tags = sorted({t for r in records for t in r["per_tag"]})
     tag_rows = []
     for _, row in df.iterrows():
         entry = {
-            "konfiguracja": f"{row['model']} / {row['prompt_version']} / {row['effort']}"
+            "configuration": f"{row['model']} / {row['prompt_version']} / {row['effort']}"
             f" / {row['n_cases']}"
         }
         for tag in tags:
@@ -104,42 +144,41 @@ def main() -> None:
             entry[tag] = f"{stats.get('category_acc')} / {stats.get('priority_acc')}"
         tag_rows.append(entry)
 
-    text = "\n".join(
-        [
-            "# Wyniki ewaluacji",
+    sections = [
+        "# Evaluation results",
+        "",
+        "Accuracy as a fraction 0-1. Generated by scripts/compare_eval.py.",
+        "",
+        to_markdown(table),
+        "",
+        "## Accuracy by case type (category / priority)",
+        "",
+        to_markdown(pd.DataFrame(tag_rows)),
+        "",
+        "## Confidence calibration",
+        "",
+        "Does the model's confidence match how often it is right? ECE is the average gap between",
+        "confidence and accuracy (0 = perfect). The last three columns show what happens if every",
+        "answer below 0.7 confidence is escalated to the agent.",
+        "",
+        calibration_table(latest),
+        "",
+    ]
+    if agent_runs:
+        sections += [
+            "## Agent vs classification only (eval/agent/)",
             "",
-            "Trafność jako ułamek 0-1. Wygenerowane przez scripts/compare_eval.py.",
+            f"Latest run: {agent_runs[-1].name}",
             "",
-            to_markdown(table),
-            "",
-            "## Trafność wg typu przypadku (kategoria / priorytet)",
-            "",
-            to_markdown(pd.DataFrame(tag_rows)),
-            "",
-            *(
-                [
-                    "## Agent z narzędziami vs sama klasyfikacja (eval/agent/)",
-                    "",
-                    f"Najnowszy przebieg: {agent_runs[-1].name}",
-                    "",
-                    agent_table(agent_runs[-1]),
-                    "",
-                ]
-                if agent_runs
-                else []
-            ),
-            "## Wnioski",
-            "",
-            "<!-- Tu piszesz własne wnioski: który wariant wybierasz i dlaczego. -->",
+            agent_table(agent_runs[-1]),
             "",
         ]
-    )
-    out = Path("eval/RESULTS.md")
-    if out.exists() and "## Wnioski" in out.read_text(encoding="utf-8"):
-        # zachowaj ręcznie napisane wnioski
-        old = out.read_text(encoding="utf-8").split("## Wnioski", 1)[1]
-        text = text.split("## Wnioski", 1)[0] + "## Wnioski" + old
-    out.write_text(text, encoding="utf-8")
+    text = "\n".join([*sections, MARKER, "", "<!-- Write your own conclusions here. -->", ""])
+    if OUTPUT.exists() and MARKER in OUTPUT.read_text(encoding="utf-8"):
+        # keep the hand-written conclusions
+        kept = OUTPUT.read_text(encoding="utf-8").split(MARKER, 1)[1]
+        text = text.split(MARKER, 1)[0] + MARKER + kept
+    OUTPUT.write_text(text, encoding="utf-8")
     print(text)
 
 

@@ -1,4 +1,4 @@
-"""Testy narzędzi agenta na przykładowych danych."""
+"""Agent tools on the sample data and on small hand-made record sets."""
 
 import json
 from pathlib import Path
@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from logtriage.loaders import load_many
-from logtriage.tools import ToolBox, load_service_status
+from logtriage.models import Incident
+from logtriage.tools import MAX_RESULT_CHARS, ToolBox, load_service_status, term_matches, tokenize
 
 SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
 
@@ -40,7 +41,7 @@ def test_search_time_window(toolbox):
         "search_logs", {"query": "disk space", "around": "2026-12-10T08:00:00Z", "minutes": 5}
     )
     ids = [r["id"] for r in json.loads(out)["results"]]
-    assert "logs-12" in ids and "logs-10" not in ids  # 06:41 jest poza oknem
+    assert "logs-12" in ids and "logs-10" not in ids  # 06:41 is outside the window
 
 
 def test_search_naive_time_treated_as_utc(toolbox):
@@ -84,5 +85,90 @@ def test_summary_written(toolbox, tmp_path):
     )
     assert not err
     path = Path(json.loads(out)["saved_to"])
-    assert path.parent == tmp_path  # id oczyszczone, brak wyjścia poza katalog
+    assert path.parent == tmp_path  # id sanitised, no escape from the directory
     assert "# Awaria płatności" in path.read_text(encoding="utf-8")
+
+
+def rec(rid, message, minute=0, severity="error", service="api"):
+    return Incident(
+        id=rid,
+        source="log",
+        timestamp=f"2026-12-10T08:{minute:02d}:00Z",
+        service=service,
+        severity=severity,
+        message=message,
+    )
+
+
+def search(records, **args):
+    out, err = ToolBox(records, {}).execute("search_logs", args)
+    assert not err, out
+    return json.loads(out)
+
+
+def test_tokenize_and_term_matching():
+    assert tokenize("DB pool: 50/50 exhausted!") == {"db", "pool", "50", "exhausted"}
+    words = tokenize("spool timeouts on db-primary")
+    assert not term_matches("pool", words)  # short term: whole word only
+    assert term_matches("timeout", words)  # long term: prefix match
+    assert term_matches("db", words)
+
+
+def test_search_whole_words_not_substrings():
+    data = search(
+        [rec("a", "print spool full"), rec("b", "connection pool exhausted")], query="pool"
+    )
+    assert [r["id"] for r in data["results"]] == ["b"]
+
+
+def test_search_ranks_by_matched_terms_then_severity_then_time():
+    records = [
+        rec("one-term", "db slow", severity="critical"),
+        rec("two-terms-warn", "db pool slow", severity="warning"),
+        rec("two-terms-err-far", "db pool slow", minute=20),
+        rec("two-terms-err-near", "db pool slow", minute=2),
+    ]
+    data = search(records, query="db pool", around="2026-12-10T08:00:00Z")
+    assert [r["id"] for r in data["results"]] == [
+        "two-terms-err-near",
+        "two-terms-err-far",
+        "two-terms-warn",
+        "one-term",
+    ]
+    assert data["results"][0]["matched_terms"] == 2
+    assert data["query_terms"] == ["db", "pool"]
+
+
+def test_search_limit_and_total():
+    records = [rec(f"r{n}", "disk full", minute=n) for n in range(5)]
+    data = search(records, query="disk", limit=2)
+    assert data["total_matches"] == 5 and len(data["results"]) == 2
+
+
+def test_search_empty_query():
+    out, err = ToolBox([rec("a", "x")], {}).execute("search_logs", {"query": "  !! "})
+    assert not err and out == "Puste zapytanie."
+
+
+def test_long_result_is_truncated():
+    records = [rec(f"r{n}", "disk full " + "x" * 400, minute=n % 60) for n in range(30)]
+    out, err = ToolBox(records, {}).execute("search_logs", {"query": "disk", "limit": 30})
+    assert not err and len(out) < MAX_RESULT_CHARS + 50 and out.endswith("(wynik obcięty)")
+
+
+def test_tool_exception_goes_back_as_error(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("not a directory")
+    box = ToolBox([], {}, reports_dir=blocker / "reports")
+    out, err = box.execute(
+        "create_incident_summary",
+        {
+            "incident_id": "X",
+            "title": "t",
+            "impact": "i",
+            "root_cause": "r",
+            "timeline": [],
+            "actions": [],
+        },
+    )
+    assert err and out.startswith("Błąd narzędzia create_incident_summary")

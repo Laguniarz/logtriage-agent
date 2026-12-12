@@ -1,4 +1,4 @@
-"""Testy klasyfikatora na atrapie API: sukces, odmowa, ucięcie, zły JSON, błędy sieci."""
+"""The classifier against a fake API: success, refusal, truncation, bad JSON, network errors."""
 
 import json
 
@@ -27,32 +27,32 @@ def test_success(settings, incident):
     assert call["model"] == "claude-opus-5-5"
     assert call["output_config"]["effort"] == "low"
     assert call["output_config"]["format"]["type"] == "json_schema"
-    assert "temperature" not in call  # nowe modele nie przyjmują temperature
+    assert "temperature" not in call  # current models reject temperature
 
 
 def test_refusal_raises(settings, incident):
     client = FakeClient(fake_response(text="", stop_reason="refusal"))
-    with pytest.raises(ClassificationError, match="odmówił"):
+    with pytest.raises(ClassificationError, match="refused"):
         Classifier(settings, client).classify(incident)
 
 
 def test_max_tokens_raises(settings, incident):
     client = FakeClient(fake_response(text='{"category": "data', stop_reason="max_tokens"))
-    with pytest.raises(ClassificationError, match="ucięta"):
+    with pytest.raises(ClassificationError, match="truncated"):
         Classifier(settings, client).classify(incident)
 
 
 def test_invalid_then_valid_retries_once(settings, incident):
-    bad = dict(VALID, confidence=1.7)  # poza zakresem 0-1, schemat API tego nie pilnuje
+    bad = dict(VALID, confidence=1.7)  # outside 0-1, the API schema does not enforce it
     client = FakeClient(fake_response(payload=bad), fake_response())
     result = Classifier(settings, client).classify(incident)
     assert result.attempts == 2
-    assert result.input_tokens == 2000  # płacimy za obie próby
+    assert result.input_tokens == 2000  # both attempts are paid for
 
 
 def test_invalid_twice_raises(settings, incident):
     client = FakeClient(fake_response(text="nie json"), fake_response(text="{}"))
-    with pytest.raises(ClassificationError, match="2 próbach"):
+    with pytest.raises(ClassificationError, match="2 attempts"):
         Classifier(settings, client).classify(incident)
 
 
@@ -66,7 +66,7 @@ def test_transient_error_wrapped(settings, incident):
 def test_unknown_prompt_version(settings):
     from dataclasses import replace
 
-    with pytest.raises(ValueError, match="wersja promptu"):
+    with pytest.raises(ValueError, match="prompt version"):
         Classifier(replace(settings, prompt_version="v99"), FakeClient())
 
 
@@ -83,7 +83,7 @@ def test_cost_unknown_model():
 
 @pytest.mark.live
 def test_live_classification(incident):
-    """Prawdziwe wywołanie API (ok. 0,01 USD). Uruchom: uv run pytest -m live"""
+    """Real API call (about $0.001). Run with: uv run pytest -m live"""
     result = Classifier().classify(incident)
     assert result.classification.category == Category.DATABASE
     print(json.dumps(result.classification.model_dump(), ensure_ascii=False, indent=2))

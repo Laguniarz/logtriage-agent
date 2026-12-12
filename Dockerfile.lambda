@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Obraz dla AWS Lambda (oficjalny obraz bazowy AWS z Pythonem 3.12 i boto3).
+# AWS Lambda image (official AWS base image with Python 3.12 and boto3).
 FROM public.ecr.aws/lambda/python:3.12
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv
@@ -8,7 +8,7 @@ WORKDIR /build
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 
-# Zależności dokładnie z uv.lock (bez dev), potem sam pakiet, wszystko do katalogu Lambdy.
+# Dependencies exactly from uv.lock (no dev), then the package, all into the Lambda task root.
 RUN uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements.txt \
  && uv pip install --python /var/lang/bin/python3.12 --target "${LAMBDA_TASK_ROOT}" -r requirements.txt \
  && uv pip install --python /var/lang/bin/python3.12 --target "${LAMBDA_TASK_ROOT}" --no-deps . \

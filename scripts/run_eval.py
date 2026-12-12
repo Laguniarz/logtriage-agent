@@ -1,11 +1,11 @@
-"""Etap 4: uruchamia ewaluację klasyfikatora dla jednej konfiguracji.
+"""Runs the classifier evaluation for one configuration.
 
-Przykłady:
-  uv run python scripts/run_eval.py --dry-run                      # szacunek kosztu, bez API
-  uv run python scripts/run_eval.py                                # model i prompt z .env
+Examples:
+  uv run python scripts/run_eval.py --dry-run                      # cost estimate, no API calls
+  uv run python scripts/run_eval.py                                # model and prompt from .env
   uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2
-  uv run python scripts/run_eval.py --repeats 3                    # mierzy też powtarzalność
-Wyniki trafiają do eval/results/, porównanie: scripts/compare_eval.py
+  uv run python scripts/run_eval.py --repeats 3                    # also measures consistency
+Results go to eval/results/, comparison: scripts/compare_eval.py
 """
 
 import argparse
@@ -18,8 +18,9 @@ from logtriage.config import EFFORT_LEVELS, get_settings
 from logtriage.evaluation import load_cases, run_eval
 from logtriage.pricing import cost_usd
 
-# Zmierzone w etapie 2: ok. 1800 tokenów wejścia i 300 wyjścia na klasyfikację.
+# Measured: about 1 800 input and 300 output tokens per classification.
 EST_INPUT, EST_OUTPUT = 1800, 300
+HIDDEN = ("per_tag", "category_confusions", "calibration")
 
 
 def main() -> None:
@@ -32,9 +33,9 @@ def main() -> None:
     parser.add_argument("--effort", choices=EFFORT_LEVELS)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--limit", type=int, help="tylko N pierwszych przypadków")
+    parser.add_argument("--limit", type=int, help="only the first N cases")
     parser.add_argument("--out", default="eval/results")
-    parser.add_argument("--dry-run", action="store_true", help="pokaż szacowany koszt i zakończ")
+    parser.add_argument("--dry-run", action="store_true", help="print the cost estimate and exit")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING)
@@ -49,10 +50,10 @@ def main() -> None:
     estimate = cost_usd(settings.model, EST_INPUT, EST_OUTPUT)
     print(
         f"model={settings.model} prompt={settings.prompt_version} effort={settings.effort} "
-        f"przypadki={len(cases)} powtórzenia={args.repeats} -> {calls} wywołań"
+        f"cases={len(cases)} repeats={args.repeats} -> {calls} calls"
     )
     if estimate is not None:
-        print(f"szacowany koszt: ~{estimate * calls:.2f} USD")
+        print(f"estimated cost: ~{estimate * calls:.2f} USD")
     if args.dry_run:
         return
 
@@ -62,15 +63,8 @@ def main() -> None:
     def progress(outcome):
         nonlocal done
         done += 1
-        mark = (
-            "BŁĄD"
-            if outcome.error
-            else (
-                "ok"
-                if outcome.category_ok is not False and outcome.priority_ok is not False
-                else "x"
-            )
-        )
+        wrong = outcome.category_ok is False or outcome.priority_ok is False
+        mark = "ERROR" if outcome.error else ("x" if wrong else "ok")
         print(f"[{done}/{calls}] {outcome.case_id} {mark}", flush=True)
 
     config = {
@@ -84,15 +78,16 @@ def main() -> None:
     run = run_eval(cases, classifier.classify, config, args.repeats, args.workers, progress)
     path = run.save(args.out)
 
-    summary = {k: v for k, v in run.summary.items() if k not in ("per_tag", "category_confusions")}
+    summary = {k: v for k, v in run.summary.items() if k not in HIDDEN}
     print("\n" + json.dumps(summary, indent=2))
+    print("\ncalibration: " + json.dumps(run.summary["calibration"], indent=2))
     wrong = [o for o in run.outcomes if o.error or o.category_ok is False or o.priority_ok is False]
     if wrong:
-        print("\nBłędne przypadki:")
+        print("\nWrong cases:")
         for o in wrong:
             got = o.error or f"{o.predicted['category']}/{o.predicted['priority']}"
-            print(f"  {o.case_id} {o.tags}: oczekiwano {o.expected}, jest {got}")
-    print(f"\nzapisano: {path}")
+            print(f"  {o.case_id} {o.tags}: expected {o.expected}, got {got}")
+    print(f"\nsaved: {path}")
 
 
 if __name__ == "__main__":

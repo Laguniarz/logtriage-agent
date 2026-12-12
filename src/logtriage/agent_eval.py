@@ -1,17 +1,21 @@
-"""Ewaluacja agenta: czy narzędzia (logi, status usług) poprawiają wynik względem
-samej klasyfikacji treści zgłoszenia.
+"""Agent evaluation: do the tools (log search, service status) improve the result
+compared with classifying the ticket text alone?
 
-Zbiór eval/agent/ to 12 scenariuszy, w których zgłoszenie od człowieka jest niepełne
-albo mylące, a przyczyna jest w logach. Dla każdego przypadku sprawdzamy:
-- kategorię i priorytet (jak w ewaluacji klasyfikatora),
-- czy agent wskazał jako dowód przynajmniej jeden kluczowy wpis logu (key_evidence),
-- czy nie powołał się na nieistniejące rekordy (halucynacje dowodów),
-- liczbę kroków, koszt i czas.
-Ten sam zestaw da się puścić przez zwykły klasyfikator (baseline), żeby porównać.
+eval/agent/ holds 12 scenarios where the human ticket is incomplete or misleading and the
+root cause is in the logs. Every scenario can be run in two modes, each with any model:
+- "agent": the tool-using agent,
+- "classify": a single classification call that sees only the ticket.
+Running both modes on the same model separates the effect of the tools from the effect of
+a stronger model. Repeats show how stable the results are.
+
+Per case we score category and priority, whether the agent cited at least one key log
+entry (key_evidence), whether it cited records that do not exist, steps, cost and time.
 """
 
 import statistics
+from collections import defaultdict
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,11 +27,13 @@ from logtriage.evaluation import PRIORITY_RANK
 from logtriage.models import Incident
 from logtriage.schemas import Category, Priority
 
+MODES = ("agent", "classify")
+
 
 class AgentCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    id: str  # id zgłoszenia w eval/agent/tickets.csv
+    id: str  # ticket id in eval/agent/tickets.csv
     expected: dict[str, Category | Priority]
     key_evidence: list[str]
     note: str = ""
@@ -41,7 +47,9 @@ def load_agent_cases(path: str | Path) -> list[AgentCase]:
 @dataclass
 class AgentOutcome:
     case_id: str
-    mode: str  # "agent" albo "classify"
+    mode: str  # "agent" or "classify"
+    model: str
+    run: int
     expected: dict[str, str]
     predicted: dict[str, Any] | None = None
     error: str | None = None
@@ -49,7 +57,7 @@ class AgentOutcome:
     priority_ok: bool = False
     priority_off_by: int | None = None
     evidence_ids: list[str] = field(default_factory=list)
-    evidence_hit: bool | None = None  # None dla trybu classify (brak dowodów)
+    evidence_hit: bool | None = None  # None in classify mode (no evidence)
     unknown_evidence: list[str] = field(default_factory=list)
     steps: int = 1
     tool_calls: int = 0
@@ -57,10 +65,12 @@ class AgentOutcome:
     latency_s: float = 0.0
 
 
-def score_agent_case(case: AgentCase, mode: str, result: Any, error: str | None) -> AgentOutcome:
-    """result to AgentResult (tryb agent) albo ClassificationResult (tryb classify)."""
+def score_agent_case(
+    case: AgentCase, mode: str, model: str, run: int, result: Any, error: str | None
+) -> AgentOutcome:
+    """result is an AgentResult (agent mode) or a ClassificationResult (classify mode)."""
     expected = {k: str(v) for k, v in case.expected.items()}
-    outcome = AgentOutcome(case.id, mode, expected)
+    outcome = AgentOutcome(case.id, mode, model, run, expected)
     if result is None:
         outcome.error = error
         outcome.evidence_hit = False if mode == "agent" else None
@@ -91,53 +101,86 @@ def score_agent_case(case: AgentCase, mode: str, result: Any, error: str | None)
     return outcome
 
 
-def summarize_agent(outcomes: list[AgentOutcome]) -> dict[str, Any]:
-    ok = [o for o in outcomes if o.error is None]
-    n = len(outcomes)
+def _rate(values: list[bool]) -> float | None:
+    return round(sum(values) / len(values), 3) if values else None
 
-    def rate(values: list[bool]) -> float | None:
-        return round(sum(values) / len(values), 3) if values else None
 
+def _rates(outcomes: list[AgentOutcome]) -> dict[str, float | None]:
     p1 = [o for o in outcomes if o.expected.get("priority") == "P1"]
-    evidence = [o.evidence_hit for o in outcomes if o.evidence_hit is not None]
     return {
-        "cases": n,
-        "errors": n - len(ok),
-        "category_acc": rate([o.category_ok for o in outcomes]),
-        "priority_acc": rate([o.priority_ok for o in outcomes]),
-        "both_acc": rate([o.category_ok and o.priority_ok for o in outcomes]),
-        "priority_within_1": rate(
+        "category_acc": _rate([o.category_ok for o in outcomes]),
+        "priority_acc": _rate([o.priority_ok for o in outcomes]),
+        "both_acc": _rate([o.category_ok and o.priority_ok for o in outcomes]),
+        "p1_recall": _rate([o.priority_ok for o in p1]),
+    }
+
+
+def summarize_agent(outcomes: list[AgentOutcome]) -> dict[str, Any]:
+    """Pooled metrics over all runs, plus the min-max spread between runs."""
+    ok = [o for o in outcomes if o.error is None]
+    runs = sorted({o.run for o in outcomes})
+    per_run = [_rates([o for o in outcomes if o.run == r]) for r in runs]
+
+    by_case: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    for o in ok:
+        assert o.predicted is not None
+        by_case[o.case_id].add((o.predicted["category"], o.predicted["priority"]))
+    evidence = [o.evidence_hit for o in outcomes if o.evidence_hit is not None]
+
+    summary: dict[str, Any] = {
+        "cases": len({o.case_id for o in outcomes}),
+        "runs": len(runs),
+        "calls": len(outcomes),
+        "errors": len(outcomes) - len(ok),
+        **_rates(outcomes),
+        "priority_within_1": _rate(
             [o.priority_off_by is not None and o.priority_off_by <= 1 for o in outcomes]
         ),
-        "p1_recall": rate([o.priority_ok for o in p1]),
-        "evidence_hit_rate": rate(evidence),
+        "evidence_hit_rate": _rate([bool(e) for e in evidence]),
         "hallucinated_evidence": sum(len(o.unknown_evidence) for o in outcomes),
+        "consistency": _rate([len(v) == 1 for v in by_case.values()]) if len(runs) > 1 else None,
         "avg_steps": round(statistics.mean(o.steps for o in ok), 2) if ok else None,
         "avg_tool_calls": round(statistics.mean(o.tool_calls for o in ok), 2) if ok else None,
         "cost_total_usd": round(sum(o.cost_usd for o in outcomes), 4),
         "cost_per_case_usd": round(statistics.mean(o.cost_usd for o in ok), 5) if ok else None,
         "latency_avg_s": round(statistics.mean(o.latency_s for o in ok), 2) if ok else None,
     }
+    if len(runs) > 1:
+        summary["spread"] = {
+            key: [min(v for v in vals if v is not None), max(v for v in vals if v is not None)]
+            for key in per_run[0]
+            if (vals := [r[key] for r in per_run]) and any(v is not None for v in vals)
+        }
+    return summary
 
 
 def run_agent_eval(
     cases: list[AgentCase],
     incidents: dict[str, Incident],
     mode: str,
+    model: str,
     run_one: Callable[[Incident], Any],
+    repeats: int = 1,
+    workers: int = 1,
     on_progress: Callable[[AgentOutcome], None] | None = None,
 ) -> list[AgentOutcome]:
-    """Uruchamia przypadki po kolei (agent i tak robi kilka wywołań na przypadek)."""
-    outcomes = []
-    for case in cases:
-        incident = incidents.get(case.id)
-        if incident is None:
-            raise ValueError(f"brak zgłoszenia {case.id} w danych ewaluacji agenta")
+    """Runs every case `repeats` times. Results keep the case order within each run."""
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {MODES}")
+    missing = [c.id for c in cases if c.id not in incidents]
+    if missing:
+        raise ValueError(f"tickets missing from the agent eval data: {missing}")
+    jobs = [(case, run) for run in range(1, repeats + 1) for case in cases]
+
+    def work(job: tuple[AgentCase, int]) -> AgentOutcome:
+        case, run = job
         try:
-            outcome = score_agent_case(case, mode, run_one(incident), None)
-        except ClassificationError as exc:  # AgentError dziedziczy po ClassificationError
-            outcome = score_agent_case(case, mode, None, str(exc))
-        outcomes.append(outcome)
+            outcome = score_agent_case(case, mode, model, run, run_one(incidents[case.id]), None)
+        except ClassificationError as exc:  # AgentError is a ClassificationError
+            outcome = score_agent_case(case, mode, model, run, None, str(exc))
         if on_progress:
             on_progress(outcome)
-    return outcomes
+        return outcome
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(work, jobs))

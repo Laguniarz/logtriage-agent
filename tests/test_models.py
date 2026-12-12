@@ -1,4 +1,4 @@
-"""Testy normalizacji w modelu Incident."""
+"""Normalization in the Incident model."""
 
 from datetime import UTC, datetime
 
@@ -37,7 +37,7 @@ def test_severity_aliases(raw, expected):
 
 
 def test_unknown_severity_rejected():
-    with pytest.raises(ValidationError, match="nieznany poziom"):
+    with pytest.raises(ValidationError, match="unknown severity"):
         make(severity="SEVERE")
 
 

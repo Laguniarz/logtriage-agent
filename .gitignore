@@ -222,7 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# wyniki uruchomień agenta
+# agent run artefacts
 runs/
 reports/
 

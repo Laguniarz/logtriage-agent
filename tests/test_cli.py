@@ -1,4 +1,4 @@
-"""Testy CLI. Komendy wymagające API dostają atrapę klienta."""
+"""CLI tests. Commands that need the API get a fake client."""
 
 import json
 from pathlib import Path
@@ -16,9 +16,9 @@ LOGS, TICKETS = str(SAMPLES / "logs.json"), str(SAMPLES / "tickets.csv")
 def test_load_text(capsys):
     code = cli.main(["load", LOGS, TICKETS])
     out = capsys.readouterr()
-    assert code == cli.EXIT_PARTIAL  # przykładowe dane mają celowe błędy
-    assert "wczytano: 19, odrzucono: 5" in out.out
-    assert "pominięto logs.json #14" in out.err
+    assert code == cli.EXIT_PARTIAL  # the sample data has deliberate errors
+    assert "loaded: 19, rejected: 5" in out.out
+    assert "skipped logs.json #14" in out.err
 
 
 def test_load_json(capsys):
@@ -29,7 +29,7 @@ def test_load_json(capsys):
 
 def test_missing_file(capsys):
     assert cli.main(["load", "nie-ma.json"]) == cli.EXIT_USAGE
-    assert "brak plików" in capsys.readouterr().err
+    assert "missing files" in capsys.readouterr().err
 
 
 def test_classify_with_fake_api(monkeypatch, capsys):
@@ -40,8 +40,10 @@ def test_classify_with_fake_api(monkeypatch, capsys):
     lines = [json.loads(x) for x in out.out.strip().splitlines()]
     assert code == cli.EXIT_OK
     assert [x["id"] for x in lines] == ["INC-1001", "INC-1003"]
-    assert "pominięto 2 błędnych rekordów" in out.err  # jedna linia zamiast pełnej listy
-    assert fake.messages.calls[0]["model"] == "claude-haiku-5-5"  # domyślny model po ewaluacji
+    assert "skipped 2 invalid records" in out.err  # one line instead of the full list
+    assert (
+        fake.messages.calls[0]["model"] == "claude-haiku-5-5"
+    )  # default model chosen by the evaluation
 
 
 def test_classify_model_override(monkeypatch, capsys):
@@ -73,3 +75,61 @@ def test_verbose_levels_hide_http_logs_unless_vv(monkeypatch):
     logging.getLogger("httpx2").setLevel(logging.NOTSET)
     cli.main(["-vv", "load", "x.json"])
     assert logging.getLogger("httpx2").level == logging.NOTSET
+
+
+def _agent_report(**overrides):
+    from .test_agent import REPORT
+
+    return {**REPORT, **overrides}
+
+
+def test_triage_text_output(monkeypatch, capsys, tmp_path):
+    from .test_agent import final
+
+    monkeypatch.chdir(tmp_path)  # reports/ and runs/ land in a temporary directory
+    fake = FakeClient(final(_agent_report(evidence_ids=["logs-4", "logs-999"])))
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
+    status = str(SAMPLES / "service_status.json")
+    code = cli.main(["triage", LOGS, "--id", "logs-4", "--status", status])
+    out = capsys.readouterr().out
+    assert code == cli.EXIT_OK
+    assert "== logs-4: P1 database (confidence 0.90)" in out
+    assert "evidence: logs-4, logs-999" in out
+    assert "evidence that does not exist: ['logs-999']" in out
+    assert fake.messages.calls[0]["model"] == "claude-opus-5-5"
+
+
+def test_triage_json_and_errors(monkeypatch, capsys, tmp_path):
+    from .test_agent import final
+
+    monkeypatch.chdir(tmp_path)
+    fake = FakeClient(final(_agent_report()), final({"category": "database"}))
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
+    status = str(SAMPLES / "service_status.json")
+    argv = ["triage", LOGS, "--id", "logs-4", "logs-5", "--status", status, "--json"]
+    code = cli.main(argv)
+    out = capsys.readouterr()
+    assert code == cli.EXIT_PARTIAL
+    [line] = [json.loads(x) for x in out.out.strip().splitlines()]
+    assert line["id"] == "logs-4" and line["steps"] == 1
+    assert "does not match the schema" in out.err
+
+
+def test_unknown_ids_reported(monkeypatch, capsys):
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: FakeClient())
+    cli.main(["classify", LOGS, "--id", "nope-1"])
+    assert "ids not found: nope-1" in capsys.readouterr().err
+
+
+def test_bad_api_key_is_a_clear_error(monkeypatch, capsys):
+    import anthropic
+    import httpx2
+
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    error = anthropic.AuthenticationError(
+        "invalid x-api-key", response=httpx2.Response(401, request=request), body=None
+    )
+    fake = FakeClient(error)
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
+    assert cli.main(["classify", TICKETS, "--limit", "1"]) == cli.EXIT_USAGE
+    assert "invalid ANTHROPIC_API_KEY" in capsys.readouterr().err

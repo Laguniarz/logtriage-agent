@@ -1,4 +1,4 @@
-"""Wspólne atrapy (fake) klienta API, żeby testy nie kosztowały i nie potrzebowały klucza."""
+"""Shared fakes of the API client, so tests cost nothing and need no API key."""
 
 import json
 from types import SimpleNamespace
@@ -35,7 +35,7 @@ class FakeMessages:
         self.calls = []
 
     def create(self, **kwargs):
-        # kopia listy wiadomości: pętla agenta dopisuje do niej po wywołaniu
+        # copy the message list: the agent loop appends to it after the call
         self.calls.append({**kwargs, "messages": list(kwargs.get("messages", []))})
         item = self.responses.pop(0)
         if isinstance(item, Exception):
@@ -50,7 +50,7 @@ class FakeClient:
 
 @pytest.fixture(autouse=True)
 def no_dotenv(monkeypatch):
-    """Testy nie mogą zależeć od lokalnego pliku .env ani od ustawionych zmiennych."""
+    """Tests must not depend on a local .env file or on variables set in the shell."""
     monkeypatch.setattr("logtriage.config.load_dotenv", lambda: None)
     for name in (
         "LOGTRIAGE_MODEL",
@@ -59,6 +59,10 @@ def no_dotenv(monkeypatch):
         "LOGTRIAGE_EFFORT",
         "LOGTRIAGE_LOG_TZ",
         "LOGTRIAGE_TICKET_TZ",
+        "LOGTRIAGE_MAX_TOKENS",
+        "LOGTRIAGE_MAX_RETRIES",
+        "LOGTRIAGE_MAX_INCIDENTS",
+        "LOGTRIAGE_WORKERS",
     ):
         monkeypatch.delenv(name, raising=False)
 
