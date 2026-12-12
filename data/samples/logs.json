@@ -1,0 +1,18 @@
+[
+  {"ts": "2026-12-10T02:10:03Z", "level": "INFO", "service": "payment-api", "host": "pay-01", "msg": "Health check OK, db pool 12/50 in use"},
+  {"ts": "2026-12-10T02:13:41Z", "level": "WARN", "service": "db-primary", "host": "db-01", "msg": "Slow query 8.4s: SELECT * FROM transactions WHERE created_at > $1 (seq scan)"},
+  {"ts": "2026-12-10T02:14:05Z", "level": "warn", "service": "payment-api", "host": "pay-01", "msg": "DB pool usage high: 47/50 connections in use"},
+  {"timestamp": "2026-12-10T03:14:22+01:00", "level": "ERROR", "service": "payment-api", "host": "pay-01", "message": "Timeout acquiring DB connection after 30000 ms (pool exhausted 50/50)"},
+  {"ts": 1796868910, "level": "error", "service": "payment-api", "host": "pay-02", "msg": "HTTP 503 returned to checkout-web for POST /v1/payments (upstream DB timeout)"},
+  {"ts": "2026-12-10T02:16:40Z", "level": "Fatal", "service": "payment-api", "host": "pay-02", "msg": "Circuit breaker OPEN for dependency db-primary after 20 consecutive failures"},
+  {"ts": "2026-12-10T02:17:02Z", "level": "ERROR", "service": "checkout-web", "host": "web-03", "msg": "Payment step failed for 134 sessions in last 60s (payment-api 503)"},
+  {"ts": "10.12.2026 02:20:00", "level": "INFO", "service": "db-primary", "host": "db-01", "msg": "Autovacuum finished on table transactions"},
+  {"ts": "2026-12-10T05:00:12Z", "level": "WARNING", "service": "auth-service", "host": "auth-01", "msg": "TLS certificate for auth.internal.example expires in 2 days (2026-12-12T05:00:00Z)"},
+  {"ts": "2026-12-10T06:41:55Z", "level": "warn", "service": "log-collector", "host": "logs-01", "msg": "Disk /var/log usage 91%"},
+  {"ts": "2026-12-10T07:58:30Z", "level": "CRIT", "service": "log-collector", "host": "logs-01", "msg": "Disk /var/log usage 100%, dropping incoming events"},
+  {"ts": "2026-12-10T08:00:01Z", "level": "ERROR", "service": "log-collector", "host": "logs-01", "msg": "Failed to write segment 0004812: No space left on device"},
+  {"ts": "2026-12-10T09:12:44Z", "level": "DEBUG", "service": "auth-service", "host": "auth-01", "msg": "Token cache hit ratio 0.97"},
+  {"ts": "2026-12-10T09:30:00Z", "level": "SEVERE", "service": "auth-service", "host": "auth-01", "msg": "Rekord z nieznanym poziomem ważności (celowy błąd w danych)"},
+  {"ts": "wczoraj wieczorem", "level": "ERROR", "service": "payment-api", "host": "pay-01", "msg": "Rekord z nieczytelną datą (celowy błąd w danych)"},
+  {"ts": "2026-12-10T10:05:00Z", "level": "ERROR", "service": "checkout-web", "host": "web-01"}
+]

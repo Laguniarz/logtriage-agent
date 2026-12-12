@@ -1,0 +1,9 @@
+ticket_id,created_at,reporter,service,priority,title,description
+INC-1001,2026-12-10T02:19:00Z,service-desk,checkout-web,P1,Klienci nie mogą zapłacić,"Od ok. 3:15 czasu PL klienci zgłaszają błąd ""Płatność nieudana"" na ostatnim kroku koszyka. Dotyczy wszystkich metod płatności."
+INC-1002,10.12.2026 03:25,anna.kowalska,payment-api,P2,Wolne odpowiedzi API płatności,"Monitoring pokazuje p95 latency 28 s dla POST /v1/payments, normalnie 300 ms."
+INC-1003,2026-12-10T05:30:00Z,monitoring-bot,auth-service,P3,Wygasający certyfikat TLS,Certyfikat auth.internal.example wygasa 2026-12-12. Brak automatycznego odnowienia.
+INC-1004,2026-12-10T08:05:00Z,ops-oncall,log-collector,P2,Brak logów w Kibanie od 8:00,"Dashboardy puste od 09:00 czasu PL, alerty oparte o logi nie działają."
+INC-1005,2026-12-10T09:00:00Z,jan.nowak,hr-portal,P4,Literówka w stopce portalu HR,"W stopce jest ""Wszelkie prawa zastrzeżone 2025"" zamiast 2026."
+INC-1006,2026-12-10T11:00:00Z,piotr.wisniewski,vpn-gateway,P3,VPN rozłącza co godzinę,"Kilku pracowników zdalnych zgłasza rozłączenia VPN co ok. 60 minut, ponowne połączenie działa."
+INC-1007,2026-12-10T12:00:00Z,service-desk,,P2,Zgłoszenie bez usługi,Celowy błąd w danych: brak nazwy usługi.
+INC-1008,2026-12-10T12:30:00Z,service-desk,email-gateway,P9,Zgłoszenie z błędnym priorytetem,Celowy błąd w danych: priorytet spoza skali P1-P4.
