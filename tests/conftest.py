@@ -48,6 +48,19 @@ class FakeClient:
         self.messages = FakeMessages(responses)
 
 
+@pytest.fixture(autouse=True)
+def no_dotenv(monkeypatch):
+    """Testy nie mogą zależeć od lokalnego pliku .env ani od ustawionych zmiennych."""
+    monkeypatch.setattr("logtriage.config.load_dotenv", lambda: None)
+    for name in (
+        "LOGTRIAGE_MODEL",
+        "LOGTRIAGE_AGENT_MODEL",
+        "LOGTRIAGE_PROMPT",
+        "LOGTRIAGE_EFFORT",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def settings():
     return Settings(

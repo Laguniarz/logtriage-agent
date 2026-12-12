@@ -6,13 +6,12 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "anthropic>=2.20.0",
-    "pandas>=3.1.2",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-logtriage = "logtriage.cli:main"
+logtriage = "logtriage.cli:run"
 
 [build-system]
 requires = ["hatchling"]
@@ -35,6 +34,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [dependency-groups]
 dev = [
+    "pandas>=3.1.2",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]

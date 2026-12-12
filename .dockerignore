@@ -1,0 +1,12 @@
+# nic z tego nie powinno trafić do obrazu (sekrety, śmieci, ciężkie katalogi)
+.env
+.env.*
+!.env.example
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+runs
+reports
+eval/results

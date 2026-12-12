@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Najmniejsze potrzebne uprawnienia tokenu GitHub w tym workflow.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint i testy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Instalacja zależności (dokładnie z uv.lock)
+        run: uv sync --frozen
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
+      - name: Pytest (bez testów wołających prawdziwe API)
+        run: uv run pytest
+
+  secrets:
+    name: Skan sekretów (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # cała historia, bo klucz mógł trafić do starszego commita
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    name: Budowanie obrazu Docker
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: docker build
+        run: docker build -t logtriage:ci .
+      - name: Test dymny obrazu (bez klucza API)
+        run: |
+          docker run --rm logtriage:ci --version
+          # kod 1 jest oczekiwany: przykładowe dane mają celowo błędne rekordy
+          docker run --rm logtriage:ci load data/samples/tickets.csv || test $? -eq 1

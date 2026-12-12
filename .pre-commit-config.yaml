@@ -1,0 +1,13 @@
+# Lokalne sprawdzenia przed każdym commitem.
+# Instalacja (raz): uv tool install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks  # blokuje commit, jeśli wykryje klucz API lub inny sekret
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

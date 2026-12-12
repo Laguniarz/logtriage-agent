@@ -86,7 +86,7 @@ class TriageAgent:
         for number in range(1, self.max_steps + 1):
             try:
                 response = self.client.messages.create(
-                    model=self.settings.model,
+                    model=self.settings.agent_model,
                     max_tokens=self.settings.max_tokens,
                     system=self.system_prompt,
                     tools=tools,
@@ -204,7 +204,7 @@ class TriageAgent:
         path = self.runs_dir / f"{incident.id}-{stamp}.json"
         trace = {
             "incident_id": incident.id,
-            "model": self.settings.model,
+            "model": self.settings.agent_model,
             "effort": self.settings.effort,
             "prompt_version": self.settings.prompt_version,
             "steps": [s.__dict__ for s in steps],
