@@ -48,6 +48,17 @@ Latest run: agent-20261212T201212-low.json
 | classify/claude-opus-5-5 | 3 | 0 | 0.5 | 0.667 | 0.25 | 0.25-0.25 | 0.8 |  | 0 | 1.0 | 1.0 | 0.01442 | 2.83 |
 | classify/claude-haiku-5-5 | 3 | 0 | 0.5 | 0.5 | 0.25 | 0.25-0.25 | 0.4 |  | 0 | 1.0 | 1.0 | 0.00037 | 1.88 |
 
+## Agent vs classification only (eval/agent-hard/)
+
+Latest run: agent-hard-20261212T202526-low.json
+
+| configuration | runs | errors | category | priority | both | both (min-max) | P1 recall | right evidence | made-up evidence | asks a human when it should | red herrings cited | consistency | avg steps | USD/case | avg time [s] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| agent/claude-opus-5-5 | 3 | 0 | 1.0 | 0.75 | 0.75 | 0.75-0.75 | 1.0 | 1.0 | 0 | 1.0 | 3 | 0.833 | 3.06 | 0.08636 | 11.35 |
+| agent/claude-haiku-5-5 | 3 | 0 | 0.667 | 0.25 | 0.25 | 0.25-0.25 | 0.5 | 0.667 | 0 | 1.0 | 6 | 1.0 | 2.5 | 0.00186 | 6.81 |
+| classify/claude-opus-5-5 | 3 | 0 | 0.0 | 0.583 | 0.25 | 0.25-0.25 | 0.5 |  | 0 | 0.833 | 0 | 0.833 | 1.0 | 0.01441 | 3.06 |
+| classify/claude-haiku-5-5 | 3 | 0 | 0.0 | 0.5 | 0.25 | 0.25-0.25 | 0.5 |  | 0 | 1.0 | 0 | 1.0 | 1.0 | 0.00038 | 2.02 |
+
 ## Two-stage pipeline (simulated from the saved runs, no API calls)
 
 Haiku classifies everything; the policy decides what goes to the Opus agent.
@@ -121,8 +132,24 @@ Haiku kept the default 30 minutes and guessed `storage`. In 2 of 3 runs it also 
 full disk in T-A1. Neither agent cited a record that does not exist in any of 72 runs.
 
 I wrote these scenarios myself and the cause is always in the logs. That is the best
-possible case for an agent. I don't know yet how it behaves when the logs have nothing
-useful or a lot of noise.
+possible case for an agent, so I added a second set.
+
+### Hard scenarios (6 scenarios, eval/agent-hard/)
+
+Three tickets have no cause in the logs (T-H1 HR portal, T-H2 printer, T-H3 VPN for one
+user) and three hide the cause among unrelated errors and red herrings (T-H4 BLIK behind a
+DNS failure, T-H5 an empty report behind an IAM change from the previous evening, T-H6
+mobile logouts behind a Redis failover).
+
+The Opus agent found the real cause in all 9 runs where there was one, despite a fresh
+deployment, a disk at 85% and noisy timeouts around it. In all 6 runs without a cause it
+set the review flag instead of inventing one. Two repeatable faults: T-H5 is P2 instead of
+P3 in every run, and in T-H3 it cites the "certificate expires in 45 days" warning as
+evidence while still flagging the ticket for review. I count that as a red herring, 3 of 18.
+
+The Haiku agent took the disk at 85% as the cause of T-H5 in every run, rated the T-H6
+outage P2 and the printer P3. Its review flags were right, but on noisy logs it is not
+reliable enough. Classification alone got no category right in this set.
 
 ### Two stages
 
@@ -138,8 +165,9 @@ more and changes nothing.
 Classification: Claude Haiku 5.5 with prompt v2. Same priority accuracy as Opus, 40 times
 cheaper, and its mistakes go the safer way.
 
-Agent: stays on Opus, but not for everything. The Haiku agent is a candidate for a middle
-tier, but 12 scenarios are not enough to trust it with P1. A two-stage setup makes the most sense to me:
-Haiku for every ticket, the agent only when the classification has low confidence or comes
-out as P1/P2. If 20% of tickets went to the agent, the average cost would be about $0.018
-per ticket, and the hardest cases would get an analysis grounded in the logs.
+Agent: Opus. The Haiku agent is 46 times cheaper and fine when the cause is easy to find,
+but on noisy logs it follows red herrings, which is exactly where an agent is needed.
+
+Pipeline: `logtriage auto` with the default rule (P1, confidence below 0.7 or the review
+flag). On the 60-case set it sends 47% of tickets to the agent at about $0.04 per ticket on
+average; on real traffic, with fewer P1s, it would be less.

@@ -50,6 +50,22 @@ połączeń do bazy i zmienił kategorię na `database` (pewność 0,85, 5 wpis�
 Kosztuje to ok. 0,09 USD za incydent (w demo do 0,13) zamiast 0,0004, więc agent jest do trudnych
 przypadków, nie do wszystkiego.
 
+`logtriage auto` na wszystkich sześciu przykładowych zgłoszeniach (prawdziwy przebieg,
+razem 0,41 USD): cztery trafiły do agenta, dwa obsłużył sam Haiku.
+
+```
+INC-1001   P1  database     0.88  agent (priority P1)
+INC-1002   P1  database     0.88  agent (confidence 0.50)
+INC-1003   P2  certificate  0.90  classify
+INC-1004   P2  storage      0.92  agent (confidence 0.50)
+INC-1005   P4  other        0.95  classify
+INC-1006   P3  network      0.70  agent (confidence 0.60)  [needs review]
+           ...mogło zostać zmienione we wdrożeniu z 2026-12-09 o 18:00 UTC; nie potwierdziłem tego w logach.
+```
+
+INC-1002 to ta sama awaria co INC-1001, zgłoszona przez kogoś innego, i agent powiązał ją
+z tą samą przyczyną. Przy INC-1006 sam pisze, że logi nie potwierdzają jego przypuszczenia.
+
 ## Jak to działa
 
 ```mermaid
@@ -145,7 +161,34 @@ oceniają T-A3 (jedno zablokowane konto, pilny ton) jako P3 zamiast P4.
 Uczciwie trzeba dodać, że scenariusze ułożyłem sam i przyczyna zawsze jest w logach,
 więc to test najkorzystniejszy dla agenta. Kolejny zestaw sprawdza, co się dzieje, gdy tak nie jest.
 
-<!-- HARD -->
+### Agent: gdy logi nie pomagają
+
+`eval/agent-hard/` to 6 scenariuszy, które nie są dla agenta najwygodniejsze. W trzech
+przyczyny w logach w ogóle nie ma (portal HR działa, drukarka drukuje poprawnie, VPN działa
+u wszystkich innych), więc dobra odpowiedź to poprosić człowieka, a nie wymyślić przyczynę.
+W pozostałych trzech przyczyna jest ukryta wśród innych błędów i fałszywych tropów: wdrożenia
+kilka minut przed awarią, dysku bazy zajętego w 85%, timeoutów usługi rekomendacji.
+W każdym przebiegu liczę też, ile razy agent podał fałszywy trop jako dowód.
+
+| wariant | kategoria | oba trafione | P1 recall | prosi człowieka, gdy powinien | trafny dowód | fałszywe tropy jako dowód | zmyślone dowody | USD / zgłoszenie |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1,0** | **0,75** | **1,0** | **6 / 6** | **9 / 9** | **3 / 18 przebiegów** | **0** | **0,086** |
+| agent, Haiku 5.5 | 0,667 | 0,25 | 0,5 | 6 / 6 | 6 / 9 | 6 / 18 przebiegów | 0 | 0,0019 |
+| sama klasyfikacja, Opus 5.5 | 0,0 | 0,25 | 0,5 | 5 / 6 | - | - | - | 0,014 |
+| sama klasyfikacja, Haiku 5.5 | 0,0 | 0,25 | 0,5 | 6 / 6 | - | - | - | 0,0004 |
+
+Agent na Opusie nie dał się zwieść szumowi. Za każdym razem znalazł awarię DNS za
+niedziałającym BLIK-iem, zmianę w IAM z poprzedniego wieczoru za pustym raportem sprzedaży
+i failover Redisa za wylogowywaniem w aplikacji mobilnej. Tam, gdzie logi nic nie
+pokazywały, ustawiał flagę przeglądu i pisał to wprost, zamiast wymyślać przyczynę.
+Dwie słabości się powtarzają. Pusty raport ocenia na P2 zamiast P3 (zarząd czeka, ale
+klienci nie są dotknięci). W sprawie VPN podaje jako dowód ostrzeżenie o certyfikacie
+(„wygasa za 45 dni”), choć jednocześnie oznacza zgłoszenie do przeglądu. To nie jest zła
+odpowiedź, ale zły powód.
+
+Na agencie z Haiku tańsza opcja się sypie. We wszystkich przebiegach uznał dysk zajęty
+w 85% za przyczynę pustego raportu, a wylogowywanie w aplikacji ocenił na P2. To rozstrzyga
+sprawę: agent zostaje na Opusie. Sama klasyfikacja nie trafia tu żadnej kategorii.
 
 ### Dwa etapy: kiedy wołać agenta
 
@@ -292,7 +335,7 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 
 ## Ograniczenia
 
-- 60 przypadków dla klasyfikacji i 12 dla agenta to wciąż mało. Jeden przypadek to
+- 60 przypadków dla klasyfikacji i 18 dla agenta to wciąż mało. Jeden przypadek to
   ok. 1,7 punktu procentowego, więc różnice rzędu 1-2 przypadków traktuję jako szum.
 - Etykiety opisałem sam. Przy C02, C36 i C38 oba modele konsekwentnie „mylą się” tak samo,
   co bardziej wskazuje na moją etykietę niż na model. Nie poprawiałem ich po fakcie,
@@ -306,7 +349,8 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 ## Co dalej
 
 - Łączenie powiązanych incydentów (kilka alertów, jedna awaria).
-- Agent na Haiku jako środkowy poziom dla P2/P3, sprawdzony na większej liczbie scenariuszy z zaszumionymi logami.
+- Prompt agenta v2, który wymaga dowodów wyjaśniających objaw, wymierzony w jedyny fałszywy trop,
+  który Opus wciąż cytuje (sprawdzony na tym samym trudnym zbiorze przed zmianą).
 - Wariant na Amazon Bedrock, żeby dane nie wychodziły poza konto AWS klienta.
 - Batch API dla dużych plików (o połowę taniej, wynik w ciągu godzin zamiast sekund).
 

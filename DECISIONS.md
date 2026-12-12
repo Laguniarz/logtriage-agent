@@ -64,3 +64,14 @@ prawdziwy P1 nie omija agenta, a do agenta trafia 47% zgłoszeń z (celowo trudn
 Dodanie P2 do reguły, bo podnosi koszt i nie poprawia wyniku.
 **Konsekwencje:** gdy agent zawiedzie, zostaje wynik klasyfikacji. Lambda dalej robi tylko
 klasyfikację, agent działa na żądanie.
+
+## 2026-12-12: Agent zostaje na Opusie (po trudnych scenariuszach)
+**Wybrałem:** Opus 5.5 jako model agenta, także po porównaniu z agentem na Haiku.
+**Dlaczego:** na 12 zwykłych scenariuszach agent na Haiku wypadł nieźle (75% wobec 89%)
+przy 46 razy niższym koszcie, więc sprawdziłem go na 6 trudnych. Tam przy zaszumionych
+logach poszedł za fałszywym tropem (dysk 85% zamiast zmiany w IAM) we wszystkich
+przebiegach i zaniżył priorytet awarii logowania w aplikacji. Opus znalazł prawdziwą
+przyczynę za każdym razem, a gdy jej w logach nie było, prosił o człowieka.
+**Odrzuciłem:** agenta na Haiku jako tańszy środkowy poziom.
+**Konsekwencje:** agent kosztuje ok. 0,09 USD za zgłoszenie, dlatego działa tylko dla
+zgłoszeń wybranych przez regułę eskalacji.

@@ -51,6 +51,23 @@ and changed the category to `database` (confidence 0.85, 5 log entries cited as 
 That costs about $0.09 per incident (up to $0.13 in the demo) instead of $0.0004,
 so the agent is meant for the hard cases, not for everything.
 
+`logtriage auto` on all six sample tickets (a real run, $0.41 in total): four went to the
+agent, two were answered by Haiku alone.
+
+```
+INC-1001   P1  database     0.88  agent (priority P1)
+INC-1002   P1  database     0.88  agent (confidence 0.50)
+INC-1003   P2  certificate  0.90  classify
+INC-1004   P2  storage      0.92  agent (confidence 0.50)
+INC-1005   P4  other        0.95  classify
+INC-1006   P3  network      0.70  agent (confidence 0.60)  [needs review]
+           ...mogło zostać zmienione we wdrożeniu z 2026-12-09 o 18:00 UTC; nie potwierdziłem tego w logach.
+```
+
+INC-1002 is the same outage as INC-1001, reported by someone else, and the agent tied it to
+the same root cause. For INC-1006 it states plainly (in Polish) that the logs do not confirm
+its guess about a changed VPN session limit.
+
 ## How it works
 
 ```mermaid
@@ -148,7 +165,33 @@ account, urgent tone) as P3 instead of P4 every time.
 To be fair, I wrote the scenarios myself and the cause is always in the logs, so this is the
 best case for an agent. The next set checks what happens when it is not.
 
-<!-- HARD -->
+### Agent: when the logs do not help
+
+`eval/agent-hard/` has 6 scenarios that are not the agent's best case. In three of them the
+cause is not in the logs at all (the HR portal is healthy, the printer prints fine, VPN works
+for everyone else), so the right answer is to ask a human, not to invent a cause. In the
+other three the cause is buried among unrelated errors and red herrings: a deployment minutes
+before the outage, a database disk at 85%, timeouts of a recommendations service.
+Every run also counts how often a red herring was cited as evidence.
+
+| setup | category | both correct | P1 recall | asks a human when it should | right evidence | red herrings cited | made-up evidence | USD / ticket |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1.0** | **0.75** | **1.0** | **6 / 6** | **9 / 9** | **3 / 18 runs** | **0** | **0.086** |
+| agent, Haiku 5.5 | 0.667 | 0.25 | 0.5 | 6 / 6 | 6 / 9 | 6 / 18 runs | 0 | 0.0019 |
+| classification only, Opus 5.5 | 0.0 | 0.25 | 0.5 | 5 / 6 | - | - | - | 0.014 |
+| classification only, Haiku 5.5 | 0.0 | 0.25 | 0.5 | 6 / 6 | - | - | - | 0.0004 |
+
+The Opus agent did not fall for the noise: it found the DNS failure behind BLIK, the IAM
+change from the previous evening behind an empty sales report, and the Redis failover behind
+mobile logouts, every time. Where the logs had nothing, it set the review flag and said so
+instead of making up a cause. Two weaknesses are repeatable. It rates the empty sales report
+P2 instead of P3 (management is waiting, but no customer is affected). And in the VPN case it
+cites a certificate warning ("expires in 45 days") as evidence, while flagging the ticket for
+review. Not a wrong answer, but a wrong reason.
+
+The Haiku agent is where the cheap option breaks. It took the 85% disk as the cause of the
+empty report in every run and rated the mobile logout outage P2. That settles it: the
+agent stays on Opus. Classification alone gets no category right on these tickets.
 
 ### Two stages: when to call the agent
 
@@ -294,7 +337,7 @@ DECISIONS.md       why things are the way they are (in Polish)
 
 ## Limitations
 
-- 60 classification cases and 12 agent scenarios are still few. One case is about
+- 60 classification cases and 18 agent scenarios are still few. One case is about
   1.7 percentage points, so differences of 1-2 cases are noise.
 - I labelled the cases myself. For C02, C36 and C38 both models consistently "get it wrong"
   in the same way, which points to my label rather than the model. I did not change them
@@ -309,7 +352,8 @@ DECISIONS.md       why things are the way they are (in Polish)
 ## What's next
 
 - Grouping related incidents (several alerts, one outage).
-- The Haiku agent as a middle tier for P2/P3 tickets, measured on more scenarios with noisy logs.
+- An agent prompt v2 that asks for evidence explaining the symptom, aimed at the one red herring
+  Opus still cites (measured against the same hard set before switching).
 - An Amazon Bedrock variant, so data never leaves the customer's AWS account.
 - Batch API for large files (half the price, results within hours instead of seconds).
 

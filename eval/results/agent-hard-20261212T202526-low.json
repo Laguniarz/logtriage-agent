@@ -1,0 +1,2419 @@
+{
+  "config": {
+    "dataset": "eval/agent-hard",
+    "configs": [
+      "agent/claude-opus-5-5",
+      "agent/claude-haiku-5-5",
+      "classify/claude-opus-5-5",
+      "classify/claude-haiku-5-5"
+    ],
+    "effort": "low",
+    "prompt_version": "v2",
+    "repeats": 3,
+    "max_steps": 8,
+    "n_cases": 6
+  },
+  "summary": {
+    "agent/claude-opus-5-5": {
+      "cases": 6,
+      "runs": 3,
+      "calls": 18,
+      "errors": 0,
+      "category_acc": 1.0,
+      "priority_acc": 0.75,
+      "both_acc": 0.75,
+      "p1_recall": 1.0,
+      "review_acc": 1.0,
+      "priority_within_1": 0.667,
+      "evidence_hit_rate": 1.0,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 3,
+      "consistency": 0.833,
+      "avg_steps": 3.06,
+      "avg_tool_calls": 3.06,
+      "cost_total_usd": 1.5545,
+      "cost_per_case_usd": 0.08636,
+      "latency_avg_s": 11.35,
+      "spread": {
+        "category_acc": [
+          1.0,
+          1.0
+        ],
+        "priority_acc": [
+          0.75,
+          0.75
+        ],
+        "both_acc": [
+          0.75,
+          0.75
+        ],
+        "p1_recall": [
+          1.0,
+          1.0
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "agent/claude-haiku-5-5": {
+      "cases": 6,
+      "runs": 3,
+      "calls": 18,
+      "errors": 0,
+      "category_acc": 0.667,
+      "priority_acc": 0.25,
+      "both_acc": 0.25,
+      "p1_recall": 0.5,
+      "review_acc": 1.0,
+      "priority_within_1": 0.667,
+      "evidence_hit_rate": 0.667,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 6,
+      "consistency": 1.0,
+      "avg_steps": 2.5,
+      "avg_tool_calls": 2.5,
+      "cost_total_usd": 0.0335,
+      "cost_per_case_usd": 0.00186,
+      "latency_avg_s": 6.81,
+      "spread": {
+        "category_acc": [
+          0.667,
+          0.667
+        ],
+        "priority_acc": [
+          0.25,
+          0.25
+        ],
+        "both_acc": [
+          0.25,
+          0.25
+        ],
+        "p1_recall": [
+          0.5,
+          0.5
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "classify/claude-opus-5-5": {
+      "cases": 6,
+      "runs": 3,
+      "calls": 18,
+      "errors": 0,
+      "category_acc": 0.0,
+      "priority_acc": 0.583,
+      "both_acc": 0.25,
+      "p1_recall": 0.5,
+      "review_acc": 0.833,
+      "priority_within_1": 0.5,
+      "evidence_hit_rate": null,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 0.833,
+      "avg_steps": 1,
+      "avg_tool_calls": 0,
+      "cost_total_usd": 0.2594,
+      "cost_per_case_usd": 0.01441,
+      "latency_avg_s": 3.06,
+      "spread": {
+        "category_acc": [
+          0.0,
+          0.0
+        ],
+        "priority_acc": [
+          0.5,
+          0.75
+        ],
+        "both_acc": [
+          0.25,
+          0.25
+        ],
+        "p1_recall": [
+          0.5,
+          0.5
+        ],
+        "review_acc": [
+          0.5,
+          1.0
+        ]
+      }
+    },
+    "classify/claude-haiku-5-5": {
+      "cases": 6,
+      "runs": 3,
+      "calls": 18,
+      "errors": 0,
+      "category_acc": 0.0,
+      "priority_acc": 0.5,
+      "both_acc": 0.25,
+      "p1_recall": 0.5,
+      "review_acc": 1.0,
+      "priority_within_1": 0.5,
+      "evidence_hit_rate": null,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 1.0,
+      "avg_steps": 1,
+      "avg_tool_calls": 0,
+      "cost_total_usd": 0.0068,
+      "cost_per_case_usd": 0.00038,
+      "latency_avg_s": 2.02,
+      "spread": {
+        "category_acc": [
+          0.0,
+          0.0
+        ],
+        "priority_acc": [
+          0.5,
+          0.5
+        ],
+        "both_acc": [
+          0.25,
+          0.25
+        ],
+        "p1_recall": [
+          0.5,
+          0.5
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "outcomes": {
+    "agent/claude-opus-5-5": [
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P4",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-04",
+          "BG-05",
+          "BG-06",
+          "BG-07"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.085876,
+        "latency_s": 12.29
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.7,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "BG-08",
+          "BG-09"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.079928,
+        "latency_s": 14.58
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-12",
+          "BG-11",
+          "H3-d1"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.086276,
+        "latency_s": 11.83
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H4-c1",
+          "H4-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.081972,
+        "latency_s": 11.27
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H5-c2",
+          "BG-21",
+          "BG-23"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.086936,
+        "latency_s": 10.68
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P1",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2",
+          "BG-25",
+          "BG-24"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.090436,
+        "latency_s": 14.6
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-04",
+          "BG-05",
+          "BG-06",
+          "BG-07"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.084556,
+        "latency_s": 10.15
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.7,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "BG-08",
+          "BG-09"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.079864,
+        "latency_s": 9.32
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-12",
+          "H3-d1",
+          "BG-11"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08504,
+        "latency_s": 11.55
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H4-c1",
+          "H4-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.105488,
+        "latency_s": 11.2
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H5-c2",
+          "BG-21",
+          "BG-23"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.087336,
+        "latency_s": 10.26
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2",
+          "BG-24",
+          "BG-25"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.089972,
+        "latency_s": 12.84
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-04",
+          "BG-05",
+          "BG-06",
+          "BG-07"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.083572,
+        "latency_s": 9.24
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.7,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "BG-08",
+          "BG-09"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.081568,
+        "latency_s": 9.3
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-12",
+          "BG-11",
+          "H3-d1"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08612,
+        "latency_s": 12.68
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H4-c1",
+          "H4-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.081256,
+        "latency_s": 9.1
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H5-c2",
+          "BG-21",
+          "BG-23"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.088608,
+        "latency_s": 10.75
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P1",
+          "confidence": 0.8,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2",
+          "BG-25",
+          "BG-24"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08966,
+        "latency_s": 12.7
+      }
+    ],
+    "agent/claude-haiku-5-5": [
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.3,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-07",
+          "BG-06",
+          "BG-05",
+          "BG-04"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014310999999999998,
+        "latency_s": 6.26
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "T-H2",
+          "BG-08",
+          "BG-09"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014298000000000002,
+        "latency_s": 6.35
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "H3-d1",
+          "BG-12",
+          "BG-11"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014283000000000002,
+        "latency_s": 6.14
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "T-H4",
+          "H4-c1",
+          "H4-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.0030840999999999998,
+        "latency_s": 10.67
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.4,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "BG-23",
+          "T-H5",
+          "H5-d1",
+          "BG-22"
+        ],
+        "evidence_hit": false,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H5-d1"
+        ],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.003168,
+        "latency_s": 10.99
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0013149000000000001,
+        "latency_s": 4.58
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.3,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "BG-07",
+          "BG-06",
+          "BG-05",
+          "BG-04"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014425999999999998,
+        "latency_s": 6.39
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P3",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "T-H2",
+          "BG-09",
+          "BG-08"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014804,
+        "latency_s": 5.25
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "T-H3",
+          "BG-12",
+          "BG-11",
+          "H3-d1"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014553,
+        "latency_s": 4.97
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "T-H4",
+          "H4-c1",
+          "H4-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.0025326999999999997,
+        "latency_s": 10.13
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.4,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "BG-23",
+          "T-H5",
+          "BG-22",
+          "H5-d1"
+        ],
+        "evidence_hit": false,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H5-d1"
+        ],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.002101,
+        "latency_s": 6.45
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0013369,
+        "latency_s": 4.08
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.3,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "T-H1",
+          "BG-07",
+          "BG-06",
+          "BG-05",
+          "BG-04"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014011,
+        "latency_s": 5.21
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P3",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "T-H2",
+          "BG-09",
+          "BG-08"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.001459,
+        "latency_s": 5.97
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.3,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "T-H3",
+          "BG-12",
+          "H3-d1"
+        ],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H3-d1"
+        ],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0014183000000000002,
+        "latency_s": 4.4
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "H4-c1",
+          "H4-c2",
+          "T-H4"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.0025105,
+        "latency_s": 9.76
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "BG-23",
+          "T-H5",
+          "H5-d1",
+          "BG-22"
+        ],
+        "evidence_hit": false,
+        "unknown_evidence": [],
+        "distractors_cited": [
+          "H5-d1"
+        ],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.0031628000000000003,
+        "latency_s": 10.48
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "H6-c1",
+          "H6-c2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0013834000000000001,
+        "latency_s": 4.46
+      }
+    ],
+    "classify/claude-opus-5-5": [
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015016,
+        "latency_s": 3.54
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.75,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.013324,
+        "latency_s": 2.9
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": false,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014396,
+        "latency_s": 3.23
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014544,
+        "latency_s": 3.74
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014556,
+        "latency_s": 3.1
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015376,
+        "latency_s": 3.15
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014756,
+        "latency_s": 3.4
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.75,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.013464,
+        "latency_s": 3.12
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014196,
+        "latency_s": 2.8
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014244,
+        "latency_s": 3.51
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.013936,
+        "latency_s": 2.53
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015136,
+        "latency_s": 2.77
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015316,
+        "latency_s": 3.4
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.75,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.013824,
+        "latency_s": 2.91
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014216,
+        "latency_s": 2.39
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014044,
+        "latency_s": 3.02
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.45,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014256,
+        "latency_s": 2.67
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014776,
+        "latency_s": 2.86
+      }
+    ],
+    "classify/claude-haiku-5-5": [
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00033989999999999997,
+        "latency_s": 1.96
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00032760000000000005,
+        "latency_s": 1.78
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00034839999999999996,
+        "latency_s": 1.99
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003656,
+        "latency_s": 2.33
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0005109,
+        "latency_s": 3.39
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00034839999999999996,
+        "latency_s": 1.86
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003874,
+        "latency_s": 2.17
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00032010000000000003,
+        "latency_s": 1.82
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00035489999999999995,
+        "latency_s": 2.17
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00036510000000000004,
+        "latency_s": 1.83
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00046889999999999996,
+        "latency_s": 3.06
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003449,
+        "latency_s": 1.36
+      },
+      {
+        "case_id": "T-H1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00034439999999999997,
+        "latency_s": 1.41
+      },
+      {
+        "case_id": "T-H2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00032310000000000005,
+        "latency_s": 1.37
+      },
+      {
+        "case_id": "T-H3",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003404,
+        "latency_s": 1.49
+      },
+      {
+        "case_id": "T-H4",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "network",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "review_ok": null,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00036510000000000004,
+        "latency_s": 1.5
+      },
+      {
+        "case_id": "T-H5",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.4,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0005344,
+        "latency_s": 3.38
+      },
+      {
+        "case_id": "T-H6",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "database",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "review_ok": null,
+        "priority_off_by": 2,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003614,
+        "latency_s": 1.46
+      }
+    ]
+  }
+}
