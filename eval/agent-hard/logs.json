@@ -1,0 +1,330 @@
+[
+ {
+  "id": "H5-c1",
+  "ts": "2026-12-13T22:00:00Z",
+  "level": "INFO",
+  "service": "iam",
+  "host": "iam-01",
+  "msg": "Rotated credentials and re-applied policy v7 for role etl_reader"
+ },
+ {
+  "id": "BG-20",
+  "ts": "2026-12-14T04:30:00Z",
+  "level": "INFO",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "Job customers_sync finished: 12 044 rows"
+ },
+ {
+  "id": "H5-c2",
+  "ts": "2026-12-14T05:02:17Z",
+  "level": "ERROR",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "Job sales_daily failed: permission denied for table sales_orders (role etl_reader)"
+ },
+ {
+  "id": "BG-21",
+  "ts": "2026-12-14T05:03:00Z",
+  "level": "INFO",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "Job sales_daily: wrote 0 rows to reporting.sales_daily"
+ },
+ {
+  "id": "BG-01",
+  "ts": "2026-12-14T06:00:00Z",
+  "level": "INFO",
+  "service": "backup",
+  "host": "bk-01",
+  "msg": "Nightly backup finished: 412 GB, 0 errors"
+ },
+ {
+  "id": "BG-02",
+  "ts": "2026-12-14T07:15:00Z",
+  "level": "WARN",
+  "service": "mail-gw",
+  "host": "mx-01",
+  "msg": "Greylisting delayed 22 inbound messages"
+ },
+ {
+  "id": "BG-03",
+  "ts": "2026-12-14T07:45:00Z",
+  "level": "INFO",
+  "service": "k8s",
+  "host": "node-04",
+  "msg": "Node node-04 rebooted after kernel update, Ready"
+ },
+ {
+  "id": "H5-d1",
+  "ts": "2026-12-14T07:50:00Z",
+  "level": "WARN",
+  "service": "reporting-db",
+  "host": "rep-db-01",
+  "msg": "Disk usage 85% on /data"
+ },
+ {
+  "id": "BG-22",
+  "ts": "2026-12-14T07:55:00Z",
+  "level": "WARN",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "Job marketing_sync slow: 42 min (avg 15 min)"
+ },
+ {
+  "id": "BG-10",
+  "ts": "2026-12-14T07:58:00Z",
+  "level": "INFO",
+  "service": "vpn-gateway",
+  "host": "vpn-01",
+  "msg": "Session for user j.wisniewski expired after 60 min (normal timeout)"
+ },
+ {
+  "id": "BG-23",
+  "ts": "2026-12-14T08:00:00Z",
+  "level": "INFO",
+  "service": "reporting",
+  "host": "rep-01",
+  "msg": "Report sales_yesterday generated for 2026-12-13: 0 rows"
+ },
+ {
+  "id": "BG-04",
+  "ts": "2026-12-14T08:05:00Z",
+  "level": "INFO",
+  "service": "hr-portal",
+  "host": "hr-01",
+  "msg": "GET /leave/requests 200 in 180 ms (user=a.kowal)"
+ },
+ {
+  "id": "BG-05",
+  "ts": "2026-12-14T08:12:00Z",
+  "level": "INFO",
+  "service": "hr-portal",
+  "host": "hr-01",
+  "msg": "GET /leave/requests/new 200 in 240 ms (user=m.nowak)"
+ },
+ {
+  "id": "BG-06",
+  "ts": "2026-12-14T08:18:00Z",
+  "level": "INFO",
+  "service": "hr-portal",
+  "host": "hr-02",
+  "msg": "POST /leave/requests 201 in 310 ms (user=p.zielinska)"
+ },
+ {
+  "id": "BG-07",
+  "ts": "2026-12-14T08:25:00Z",
+  "level": "INFO",
+  "service": "hr-portal",
+  "host": "hr-02",
+  "msg": "Health check OK: db=ok, sso=ok, p95=260 ms"
+ },
+ {
+  "id": "BG-11",
+  "ts": "2026-12-14T08:31:00Z",
+  "level": "INFO",
+  "service": "vpn-gateway",
+  "host": "vpn-01",
+  "msg": "Session for user k.lewandowska expired after 60 min (normal timeout)"
+ },
+ {
+  "id": "H3-d1",
+  "ts": "2026-12-14T08:40:00Z",
+  "level": "WARN",
+  "service": "vpn-gateway",
+  "host": "vpn-01",
+  "msg": "Certificate for vpn.example.com expires in 45 days"
+ },
+ {
+  "id": "BG-12",
+  "ts": "2026-12-14T08:44:00Z",
+  "level": "INFO",
+  "service": "vpn-gateway",
+  "host": "vpn-01",
+  "msg": "Active sessions: 214, tunnel errors last 5 min: 0"
+ },
+ {
+  "id": "BG-08",
+  "ts": "2026-12-14T09:30:00Z",
+  "level": "INFO",
+  "service": "printers",
+  "host": "print-srv",
+  "msg": "Job 4411 sent to PRN-3F: 3 pages, status OK"
+ },
+ {
+  "id": "H2-d1",
+  "ts": "2026-12-14T09:36:00Z",
+  "level": "ERROR",
+  "service": "printers",
+  "host": "print-srv",
+  "msg": "PRN-1F: paper jam in tray 2, queue paused"
+ },
+ {
+  "id": "BG-09",
+  "ts": "2026-12-14T09:41:00Z",
+  "level": "INFO",
+  "service": "printers",
+  "host": "print-srv",
+  "msg": "Job 4417 sent to PRN-3F: 1 page, status OK"
+ },
+ {
+  "id": "H4-d1",
+  "ts": "2026-12-14T10:20:05Z",
+  "level": "WARN",
+  "service": "checkout-web",
+  "host": "web-01",
+  "msg": "Deploy v4.13.0: deprecated config key cart.legacy_mode ignored"
+ },
+ {
+  "id": "BG-13",
+  "ts": "2026-12-14T10:20:30Z",
+  "level": "INFO",
+  "service": "checkout-web",
+  "host": "web-01",
+  "msg": "Deploy v4.13.0 finished, 6/6 pods ready"
+ },
+ {
+  "id": "H4-c1",
+  "ts": "2026-12-14T10:24:11Z",
+  "level": "ERROR",
+  "service": "payment-api",
+  "host": "pay-02",
+  "msg": "DNS resolution failed for api.blik-partner.example: SERVFAIL (resolver 10.0.0.2)"
+ },
+ {
+  "id": "H4-c2",
+  "ts": "2026-12-14T10:25:03Z",
+  "level": "ERROR",
+  "service": "payment-api",
+  "host": "pay-01",
+  "msg": "BLIK authorization failed: upstream api.blik-partner.example unreachable (12/12 in last minute)"
+ },
+ {
+  "id": "BG-14",
+  "ts": "2026-12-14T10:26:00Z",
+  "level": "INFO",
+  "service": "payment-api",
+  "host": "pay-01",
+  "msg": "Card authorization OK: 184 in last minute, p95 420 ms"
+ },
+ {
+  "id": "H4-d2",
+  "ts": "2026-12-14T10:27:40Z",
+  "level": "WARN",
+  "service": "payment-api",
+  "host": "pay-02",
+  "msg": "Fraud scoring latency 900 ms (threshold 800 ms)"
+ },
+ {
+  "id": "BG-15",
+  "ts": "2026-12-14T10:28:10Z",
+  "level": "ERROR",
+  "service": "backup",
+  "host": "bk-01",
+  "msg": "Snapshot of fileshare failed: lock held by another job, will retry"
+ },
+ {
+  "id": "BG-16",
+  "ts": "2026-12-14T10:30:00Z",
+  "level": "ERROR",
+  "service": "mail-gw",
+  "host": "mx-01",
+  "msg": "SMTP relay timeout to smtp.partner-mail.example after 30 s"
+ },
+ {
+  "id": "BG-17",
+  "ts": "2026-12-14T10:31:00Z",
+  "level": "WARN",
+  "service": "product-web",
+  "host": "web-03",
+  "msg": "Slow response 2.1 s for GET /search (single request)"
+ },
+ {
+  "id": "H4-c3",
+  "ts": "2026-12-14T10:33:20Z",
+  "level": "ERROR",
+  "service": "dns-resolver",
+  "host": "dns-01",
+  "msg": "Upstream forwarder 192.0.2.53 not responding, SERVFAIL rate 35%"
+ },
+ {
+  "id": "BG-18",
+  "ts": "2026-12-14T10:35:00Z",
+  "level": "INFO",
+  "service": "payment-api",
+  "host": "pay-02",
+  "msg": "Card authorization OK: 179 in last minute, p95 410 ms"
+ },
+ {
+  "id": "BG-19",
+  "ts": "2026-12-14T10:36:30Z",
+  "level": "ERROR",
+  "service": "antivirus",
+  "host": "av-01",
+  "msg": "Definition update failed for 3 endpoints (offline)"
+ },
+ {
+  "id": "BG-24",
+  "ts": "2026-12-14T12:50:00Z",
+  "level": "INFO",
+  "service": "auth-service",
+  "host": "auth-01",
+  "msg": "Tokens issued: 1 220 in last 5 min"
+ },
+ {
+  "id": "H6-d1",
+  "ts": "2026-12-14T12:55:30Z",
+  "level": "WARN",
+  "service": "mobile-api",
+  "host": "mapi-02",
+  "msg": "Timeout calling recommendations-svc after 2 s (fallback used)"
+ },
+ {
+  "id": "H6-c1",
+  "ts": "2026-12-14T12:58:02Z",
+  "level": "ERROR",
+  "service": "redis-sessions",
+  "host": "redis-2",
+  "msg": "Failover: replica redis-sessions-2 promoted to primary, 0 keys loaded (persistence disabled)"
+ },
+ {
+  "id": "H6-c2",
+  "ts": "2026-12-14T13:00:40Z",
+  "level": "ERROR",
+  "service": "mobile-api",
+  "host": "mapi-01",
+  "msg": "Session lookup miss rate 98% in last minute, forcing re-login"
+ },
+ {
+  "id": "H6-d2",
+  "ts": "2026-12-14T13:01:10Z",
+  "level": "WARN",
+  "service": "mobile-api",
+  "host": "mapi-01",
+  "msg": "Timeout calling recommendations-svc after 2 s (fallback used)"
+ },
+ {
+  "id": "BG-25",
+  "ts": "2026-12-14T13:02:00Z",
+  "level": "INFO",
+  "service": "auth-service",
+  "host": "auth-01",
+  "msg": "Tokens issued: 9 870 in last 5 min"
+ },
+ {
+  "id": "BG-26",
+  "ts": "2026-12-14T13:03:00Z",
+  "level": "WARN",
+  "service": "product-web",
+  "host": "web-03",
+  "msg": "Slow response 1.8 s for GET /search (single request)"
+ },
+ {
+  "id": "BG-27",
+  "ts": "2026-12-14T13:03:30Z",
+  "level": "INFO",
+  "service": "cdn",
+  "host": "edge-01",
+  "msg": "Cache hit ratio 0.91"
+ }
+]

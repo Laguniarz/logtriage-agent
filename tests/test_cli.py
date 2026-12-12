@@ -7,6 +7,7 @@ import pytest
 
 from logtriage import cli
 
+from .conftest import VALID as VALID_CLS
 from .conftest import FakeClient, fake_response
 
 SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
@@ -133,3 +134,40 @@ def test_bad_api_key_is_a_clear_error(monkeypatch, capsys):
     monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
     assert cli.main(["classify", TICKETS, "--limit", "1"]) == cli.EXIT_USAGE
     assert "invalid ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_auto_escalates_only_uncertain(monkeypatch, capsys, tmp_path):
+    from .test_agent import final
+
+    monkeypatch.chdir(tmp_path)
+    confident = fake_response(
+        payload={**VALID_CLS, "priority": "P3", "confidence": 0.9, "needs_human_review": False}
+    )
+    unsure = fake_response(payload={**VALID_CLS, "priority": "P3", "confidence": 0.4})
+    fake = FakeClient(confident, unsure, final(_agent_report()))
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
+    status = str(SAMPLES / "service_status.json")
+    argv = ["auto", LOGS, TICKETS, "--source", "ticket", "--limit", "2", "--status", status]
+    code = cli.main(argv)
+    out = capsys.readouterr().out
+    assert code == cli.EXIT_OK
+    assert "INC-1001   P3  database     0.90  classify" in out
+    assert "agent (confidence 0.40)" in out
+    assert "sent to the agent: 1" in out
+    models = [c["model"] for c in fake.messages.calls]
+    assert models == ["claude-haiku-5-5", "claude-haiku-5-5", "claude-opus-5-5"]
+
+
+def test_auto_json_and_agent_override(monkeypatch, capsys, tmp_path):
+    from .test_agent import final
+
+    monkeypatch.chdir(tmp_path)
+    fake = FakeClient(fake_response(), final(_agent_report()))  # VALID is P1 -> agent
+    monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
+    status = str(SAMPLES / "service_status.json")
+    argv = ["auto", TICKETS, "--id", "INC-1001", "--status", status, "--json"]
+    code = cli.main([*argv, "--agent-model", "claude-haiku-5-5"])
+    [line] = [json.loads(x) for x in capsys.readouterr().out.strip().splitlines()]
+    assert code == cli.EXIT_OK
+    assert line["stage"] == "agent" and line["escalation"] == "priority P1"
+    assert fake.messages.calls[1]["model"] == "claude-haiku-5-5"

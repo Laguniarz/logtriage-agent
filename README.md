@@ -48,8 +48,8 @@ INC-1001 ("payments are not working") is more interesting. Classification alone 
 the ticket text, so it guesses an application error, with low confidence (0.6) and a review flag.
 The agent searched the logs around that time, found an exhausted database connection pool
 and changed the category to `database` (confidence 0.85, 5 log entries cited as evidence).
-That costs about $0.08-0.10 per incident instead of $0.0003, so the agent is meant
-for the hard cases, not for everything.
+That costs about $0.09 per incident (up to $0.13 in the demo) instead of $0.0004,
+so the agent is meant for the hard cases, not for everything.
 
 ## How it works
 
@@ -59,6 +59,7 @@ flowchart LR
     L -->|invalid records| E[error list]
     L --> C[classify<br/>1 call, Haiku]
     L --> A[triage<br/>agent, Opus]
+    C -->|P1, low confidence,<br/>review flag| A
     A <-->|tool use| T[search_logs<br/>get_service_status<br/>create_incident_summary]
     C --> O[schema-valid JSON]
     A --> O
@@ -145,8 +146,33 @@ default 30 minutes and guessed `storage` in all 3 runs. Both agents rate T-A3 (o
 account, urgent tone) as P3 instead of P4 every time.
 
 To be fair, I wrote the scenarios myself and the cause is always in the logs, so this is the
-best case for an agent. Hence the idea of two stages: Haiku classification for everything,
-and the Opus agent only when classification has low confidence or comes out as P1/P2.
+best case for an agent. The next set checks what happens when it is not.
+
+<!-- HARD -->
+
+### Two stages: when to call the agent
+
+`logtriage auto` puts it together: Haiku classifies every incident, and an incident goes to
+the Opus agent when Haiku says P1, its confidence is below 0.7 or it sets the review flag.
+If the agent fails, the classification still stands, so nothing is lost.
+
+I did not pick that rule by feel. Both evaluations saved every answer, so any rule can be
+replayed offline at no cost: on the 60 classification cases (how many tickets it sends to
+the agent and how many real P1s the agent would never see) and on the 12 agent scenarios,
+where both stages ran on the same tickets.
+
+| escalation rule | 60 cases: sent to agent | real P1s the agent never sees | USD / ticket | agent scenarios: both correct | P1 recall |
+| --- | --- | --- | --- | --- | --- |
+| classification only | 0% | 48 of 48 | 0.0003 | 0.25 | 0.4 |
+| confidence < 0.7 | 15% | 45 of 48 | 0.014 | 0.889 | 1.0 |
+| P1 or confidence < 0.6 | 40% | 0 | 0.036 | 0.778 | 0.8 |
+| **P1, confidence < 0.7 or review flag** | **47%** | **0** | **0.042** | **0.889** | **1.0** |
+| P1/P2, confidence < 0.7 or review flag | 58% | 0 | 0.052 | 0.889 | 1.0 |
+
+The looser 0.6 threshold looks cheaper, but it lets T-A11 through: files on a network share
+with a strange extension, in fact ransomware on a host that is still connected. Haiku rates
+it P2 with 0.6 confidence. Adding P2 only costs more. The 60-case set is P1-heavy
+on purpose (27% of tickets), so on real traffic the share sent to the agent would be lower.
 
 ## Running it
 
@@ -168,6 +194,9 @@ uv run logtriage classify data/samples/tickets.csv --id INC-1003 --json
 
 # agent with tools
 uv run logtriage triage data/samples/logs.json data/samples/tickets.csv --id INC-1001
+
+# both stages: classify the tickets, send only the uncertain and P1 ones to the agent
+uv run logtriage auto data/samples/logs.json data/samples/tickets.csv --source ticket
 ```
 
 Exit codes: `0` everything succeeded, `1` some records failed, `2` configuration error.
@@ -185,11 +214,12 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Tests and evaluation:**
 
 ```bash
-uv run pytest --cov                             # 105 tests, ~98% coverage, no API calls
+uv run pytest --cov                             # 121 tests, ~97% coverage, no API calls
 uv run mypy                                     # strict type check
 uv run python scripts/run_eval.py --dry-run     # shows what would run and the cost
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
 uv run python scripts/run_agent_eval.py --dry-run   # 4 configurations x 3 runs, about $3.80
+uv run python scripts/run_agent_eval.py --data eval/agent-hard --dry-run   # about $1.90
 uv run python scripts/compare_eval.py           # comparison table
 ```
 
@@ -207,7 +237,7 @@ flowchart LR
 ```
 
 The infrastructure is in Terraform (`infra/terraform`), and `scripts/deploy_aws.sh`
-builds the image, pushes it to ECR and creates the Lambda. Step-by-step guide (in Polish):
+builds the image, pushes it to ECR and creates the Lambda. Step-by-step guide:
 [infra/terraform/README.md](infra/terraform/README.md).
 
 A few decisions worth explaining:
@@ -247,7 +277,8 @@ src/logtriage/
   tools.py         agent tools
   agent.py         tool-use loop
   evaluation.py    classification metrics and eval runner
-  agent_eval.py    agent evaluation (accuracy, evidence, cost)
+  agent_eval.py    agent evaluation (accuracy, evidence, red herrings, cost)
+  pipeline.py      two stages: escalation policy and its offline simulation
   config.py        all settings (LOGTRIAGE_* variables) in one place
   pricing.py       model prices used for cost reporting
   cli.py           logtriage load | classify | triage
@@ -255,6 +286,7 @@ src/logtriage/
 data/samples/      sample logs and tickets (with deliberately broken records)
 eval/              test cases, results, conclusions
 eval/agent/        agent scenarios: logs, tickets, service status
+eval/agent-hard/   no cause in the logs, or the cause buried in unrelated errors
 demo/              GIF recording script (VHS)
 infra/terraform/   S3, ECR, Lambda, IAM, Secrets Manager, budget
 DECISIONS.md       why things are the way they are (in Polish)
@@ -276,7 +308,6 @@ DECISIONS.md       why things are the way they are (in Polish)
 
 ## What's next
 
-- Both stages in one command: Haiku for everything, the agent automatically for uncertain and P1/P2 cases.
 - Grouping related incidents (several alerts, one outage).
 - The Haiku agent as a middle tier for P2/P3 tickets, measured on more scenarios with noisy logs.
 - An Amazon Bedrock variant, so data never leaves the customer's AWS account.

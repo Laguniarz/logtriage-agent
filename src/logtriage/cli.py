@@ -1,10 +1,11 @@
-"""Command-line interface: logtriage load | classify | triage.
+"""Command-line interface: logtriage load | classify | triage | auto.
 
 Examples:
   logtriage load data/samples/logs.json data/samples/tickets.csv
   logtriage classify data/samples/tickets.csv --id INC-1001 INC-1003
   logtriage classify data/samples/tickets.csv --limit 3 --json
   logtriage triage data/samples/*.json data/samples/tickets.csv --id INC-1001
+  logtriage auto data/samples/logs.json data/samples/tickets.csv --source ticket
 
 Exit codes: 0 success, 1 some records failed, 2 usage or configuration error.
 """
@@ -22,6 +23,8 @@ from logtriage import __version__
 from logtriage.config import EFFORT_LEVELS, Settings, get_settings
 from logtriage.loaders import LoadResult, load_many
 from logtriage.models import Incident
+from logtriage.pipeline import EscalationPolicy
+from logtriage.schemas import Priority
 
 EXIT_OK, EXIT_PARTIAL, EXIT_USAGE = 0, 1, 2
 DEFAULT_LIMIT = 5  # guard against classifying thousands of records by accident
@@ -70,6 +73,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="service status file (monitoring mock)",
     )
     triage.add_argument("--max-steps", type=int, default=8)
+
+    auto = sub.add_parser(
+        "auto", help="two stages: classify everything, send uncertain and P1 cases to the agent"
+    )
+    add_common(auto)
+    auto.add_argument(
+        "--limit", type=int, default=DEFAULT_LIMIT, help=f"max records (default {DEFAULT_LIMIT})"
+    )
+    auto.add_argument(
+        "--source", choices=["log", "ticket"], help="only classify this source (e.g. tickets)"
+    )
+    auto.add_argument(
+        "--min-confidence",
+        type=float,
+        default=EscalationPolicy.min_confidence,
+        help="escalate below this confidence (default %(default)s)",
+    )
+    auto.add_argument(
+        "--escalate",
+        nargs="*",
+        choices=[p.value for p in Priority],
+        default=[p.value for p in EscalationPolicy.priorities],
+        help="priorities that always go to the agent (default: %(default)s)",
+    )
+    auto.add_argument("--status", type=Path, default=Path("data/samples/service_status.json"))
+    auto.add_argument("--agent-model", help="override the agent model (stage 2)")
+    auto.add_argument("--max-steps", type=int, default=8)
     return parser
 
 
@@ -107,7 +137,11 @@ def _settings(args: argparse.Namespace) -> Settings:
     if getattr(args, "effort", None):
         settings = replace(settings, effort=args.effort)
     if getattr(args, "model", None):
-        settings = replace(settings, model=args.model, agent_model=args.model)
+        # --model is the model that does the command's main work
+        field = "agent_model" if args.command == "triage" else "model"
+        settings = replace(settings, **{field: args.model})
+    if getattr(args, "agent_model", None):
+        settings = replace(settings, agent_model=args.agent_model)
     return settings
 
 
@@ -210,7 +244,75 @@ def cmd_triage(args: argparse.Namespace) -> int:
     return EXIT_PARTIAL if failed else EXIT_OK
 
 
-COMMANDS = {"load": cmd_load, "classify": cmd_classify, "triage": cmd_triage}
+def cmd_auto(args: argparse.Namespace) -> int:
+    from logtriage.agent import TriageAgent
+    from logtriage.classifier import ClassificationError, Classifier
+    from logtriage.pipeline import Pipeline
+    from logtriage.tools import ToolBox, load_service_status
+
+    settings = _settings(args)
+    policy = EscalationPolicy(
+        min_confidence=args.min_confidence,
+        priorities=tuple(Priority(p) for p in args.escalate),
+    )
+    records = _load(args.files, settings, details=False).incidents
+    candidates = [r for r in records if not args.source or r.source == args.source]
+    selected = _select(candidates, args.ids, args.limit)
+    agent = TriageAgent(
+        ToolBox(records, load_service_status(args.status)), settings, max_steps=args.max_steps
+    )
+    pipeline = Pipeline(Classifier(settings).classify, agent.run, policy)
+
+    failed = escalated = 0
+    total_cost = 0.0
+    for incident in selected:
+        try:
+            result = pipeline.run(incident)
+        except ClassificationError as exc:
+            failed += 1
+            print(f"error: {exc}", file=sys.stderr)
+            continue
+        total_cost += result.cost_usd
+        escalated += result.escalation is not None
+        final = result.final
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "id": incident.id,
+                        **final.model_dump(mode="json"),
+                        "stage": result.stage,
+                        "escalation": result.escalation,
+                        "agent_error": result.agent_error,
+                        "cost_usd": round(result.cost_usd, 5),
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            continue
+        if result.escalation is None:
+            how = "classify"
+        elif result.agent:
+            how = f"agent ({result.escalation})"
+        else:
+            how = f"classify, agent failed ({result.escalation})"
+        review = "  [needs review]" if final.needs_human_review else ""
+        print(
+            f"{incident.id:<10} {final.priority}  {final.category:<12} "
+            f"{final.confidence:.2f}  {how}{review}"
+        )
+        print(f"           {final.probable_cause}")
+        if result.agent_error:
+            print(f"           agent error: {result.agent_error}", file=sys.stderr)
+    if not args.json:
+        print(
+            f"\nprocessed: {len(selected) - failed}/{len(selected)}, "
+            f"sent to the agent: {escalated}, cost: {total_cost:.4f} USD"
+        )
+    return EXIT_PARTIAL if failed else EXIT_OK
+
+
+COMMANDS = {"load": cmd_load, "classify": cmd_classify, "triage": cmd_triage, "auto": cmd_auto}
 
 
 def main(argv: list[str] | None = None) -> int:

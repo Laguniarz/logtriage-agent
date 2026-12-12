@@ -47,7 +47,7 @@ Ciekawszy jest INC-1001 („płatności nie działają”). Sama klasyfikacja wi
 zgłoszenia i stawia na błąd aplikacji, z niską pewnością (0,6) i flagą do przejrzenia.
 Agent z narzędziami przeszukał logi z tego okna czasowego, znalazł wyczerpaną pulę
 połączeń do bazy i zmienił kategorię na `database` (pewność 0,85, 5 wpisów logów jako dowody).
-Kosztuje to ok. 0,08-0,10 USD za incydent zamiast 0,0003, więc agent jest do trudnych
+Kosztuje to ok. 0,09 USD za incydent (w demo do 0,13) zamiast 0,0004, więc agent jest do trudnych
 przypadków, nie do wszystkiego.
 
 ## Jak to działa
@@ -58,6 +58,7 @@ flowchart LR
     L -->|błędne rekordy| E[lista błędów]
     L --> C[classify<br/>1 wywołanie, Haiku]
     L --> A[triage<br/>agent, Opus]
+    C -->|P1, niska pewność,<br/>flaga przeglądu| A
     A <-->|tool use| T[search_logs<br/>get_service_status<br/>create_incident_summary]
     C --> O[JSON zgodny ze schematem]
     A --> O
@@ -142,8 +143,33 @@ przed zgłoszeniem. Opus poszerzył okno wyszukiwania i ją znalazł, Haiku zost
 oceniają T-A3 (jedno zablokowane konto, pilny ton) jako P3 zamiast P4.
 
 Uczciwie trzeba dodać, że scenariusze ułożyłem sam i przyczyna zawsze jest w logach,
-więc to test najkorzystniejszy dla agenta. Stąd pomysł na dwa etapy: klasyfikacja na Haiku
-dla wszystkiego, agent na Opusie tylko gdy klasyfikacja ma niską pewność albo wychodzi P1/P2.
+więc to test najkorzystniejszy dla agenta. Kolejny zestaw sprawdza, co się dzieje, gdy tak nie jest.
+
+<!-- HARD -->
+
+### Dwa etapy: kiedy wołać agenta
+
+`logtriage auto` łączy oba tryby: Haiku klasyfikuje każdy incydent, a do agenta na Opusie
+trafia ten, który Haiku ocenił na P1, ma pewność poniżej 0,7 albo flagę do przeglądu.
+Jeśli agent zawiedzie, zostaje wynik klasyfikacji, więc nic nie ginie.
+
+Tej reguły nie wybrałem na oko. Obie ewaluacje zapisały każdą odpowiedź, więc dowolną regułę
+można odtworzyć offline za darmo: na 60 przypadkach klasyfikacji (ile zgłoszeń idzie do agenta
+i ile prawdziwych P1 agent by nie zobaczył) oraz na 12 scenariuszach agenta, gdzie oba etapy
+przeszły przez te same zgłoszenia.
+
+| reguła eskalacji | 60 przypadków: do agenta | prawdziwe P1, których agent nie zobaczy | USD / zgłoszenie | scenariusze agenta: oba trafione | P1 recall |
+| --- | --- | --- | --- | --- | --- |
+| sama klasyfikacja | 0% | 48 z 48 | 0,0003 | 0,25 | 0,4 |
+| pewność < 0,7 | 15% | 45 z 48 | 0,014 | 0,889 | 1,0 |
+| P1 albo pewność < 0,6 | 40% | 0 | 0,036 | 0,778 | 0,8 |
+| **P1, pewność < 0,7 albo flaga przeglądu** | **47%** | **0** | **0,042** | **0,889** | **1,0** |
+| P1/P2, pewność < 0,7 albo flaga przeglądu | 58% | 0 | 0,052 | 0,889 | 1,0 |
+
+Luźniejszy próg 0,6 wygląda na tańszy, ale przepuszcza T-A11: pliki na dysku sieciowym
+z dziwnym rozszerzeniem, czyli ransomware na wciąż podłączonym hoście. Haiku ocenia to na P2
+z pewnością 0,6. Dodanie P2 tylko podnosi koszt. Zbiór 60 przypadków celowo ma
+dużo P1 (27% zgłoszeń), więc przy prawdziwym ruchu do agenta trafiałoby mniej.
 
 ## Uruchomienie
 
@@ -165,6 +191,9 @@ uv run logtriage classify data/samples/tickets.csv --id INC-1003 --json
 
 # agent z narzędziami
 uv run logtriage triage data/samples/logs.json data/samples/tickets.csv --id INC-1001
+
+# oba etapy: klasyfikacja zgłoszeń, do agenta tylko niepewne i P1
+uv run logtriage auto data/samples/logs.json data/samples/tickets.csv --source ticket
 ```
 
 Kody wyjścia: `0` wszystko się udało, `1` część rekordów się nie powiodła,
@@ -182,11 +211,12 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Testy i ewaluacja:**
 
 ```bash
-uv run pytest --cov                             # 105 testów, pokrycie ok. 98%, bez API
+uv run pytest --cov                             # 121 testów, pokrycie ok. 97%, bez API
 uv run mypy                                     # ścisłe sprawdzanie typów
 uv run python scripts/run_eval.py --dry-run     # pokazuje, co by się uruchomiło
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
 uv run python scripts/run_agent_eval.py --dry-run   # 4 konfiguracje x 3 przebiegi, ok. 3,80 USD
+uv run python scripts/run_agent_eval.py --data eval/agent-hard --dry-run   # ok. 1,90 USD
 uv run python scripts/compare_eval.py           # tabela porównawcza
 ```
 
@@ -204,7 +234,7 @@ flowchart LR
 ```
 
 Infrastruktura jest w Terraformie (`infra/terraform`), a `scripts/deploy_aws.sh`
-buduje obraz, wypycha go do ECR i tworzy Lambdę. Instrukcja krok po kroku:
+buduje obraz, wypycha go do ECR i tworzy Lambdę. Instrukcja krok po kroku (po angielsku):
 [infra/terraform/README.md](infra/terraform/README.md).
 
 Kilka decyzji, które warto wyjaśnić:
@@ -245,7 +275,8 @@ src/logtriage/
   tools.py         narzędzia agenta
   agent.py         pętla tool use
   evaluation.py    metryki i uruchamianie ewaluacji klasyfikacji
-  agent_eval.py    ewaluacja agenta (trafność, dowody, koszt)
+  agent_eval.py    ewaluacja agenta (trafność, dowody, fałszywe tropy, koszt)
+  pipeline.py      dwa etapy: reguła eskalacji i jej symulacja offline
   config.py        wszystkie ustawienia (zmienne LOGTRIAGE_*) w jednym miejscu
   pricing.py       ceny modeli do liczenia kosztów
   cli.py           logtriage load | classify | triage
@@ -253,6 +284,7 @@ src/logtriage/
 data/samples/      przykładowe logi i zgłoszenia (z celowo błędnymi rekordami)
 eval/              przypadki testowe, wyniki, wnioski
 eval/agent/        scenariusze dla agenta: logi, zgłoszenia, status usług
+eval/agent-hard/   brak przyczyny w logach albo przyczyna ukryta wśród innych błędów
 demo/              skrypt nagrania GIF (VHS)
 infra/terraform/   S3, ECR, Lambda, IAM, Secrets Manager, budżet
 DECISIONS.md       dlaczego tak, a nie inaczej
@@ -273,7 +305,6 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 
 ## Co dalej
 
-- Dwa etapy w jednym poleceniu: Haiku dla wszystkich, agent automatycznie dla niepewnych i P1/P2.
 - Łączenie powiązanych incydentów (kilka alertów, jedna awaria).
 - Agent na Haiku jako środkowy poziom dla P2/P3, sprawdzony na większej liczbie scenariuszy z zaszumionymi logami.
 - Wariant na Amazon Bedrock, żeby dane nie wychodziły poza konto AWS klienta.

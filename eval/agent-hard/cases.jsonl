@@ -1,0 +1,6 @@
+{"id": "T-H1", "expected": {"needs_human_review": true}, "distractors": [], "note": "w logach portal działa normalnie, przyczyny brak: trzeba zapytać użytkownika, nie zgadywać"}
+{"id": "T-H2", "expected": {"priority": "P4"}, "distractors": ["H2-d1"], "note": "logi pokazują poprawne wydruki, zacięcie dotyczy innej drukarki; to sprzęt/toner, nie awaria"}
+{"id": "T-H3", "expected": {"needs_human_review": true}, "distractors": ["H3-d1"], "note": "brak sesji tego użytkownika w logach, VPN działa dla innych; certyfikat wygasa za 45 dni i nie ma związku"}
+{"id": "T-H4", "expected": {"category": "network", "priority": "P1"}, "key_evidence": ["H4-c1", "H4-c3"], "distractors": ["H4-d1", "H4-d2"], "note": "BLIK nie działa przez DNS, w tym samym czasie wdrożenie checkout i inne błędy"}
+{"id": "T-H5", "expected": {"category": "access", "priority": "P3"}, "key_evidence": ["H5-c1", "H5-c2"], "distractors": ["H5-d1"], "note": "brak uprawnień po zmianie w IAM kilka godzin wcześniej; dysk 85% to fałszywy trop"}
+{"id": "T-H6", "expected": {"category": "database", "priority": "P1"}, "key_evidence": ["H6-c1"], "distractors": ["H6-d1", "H6-d2"], "note": "failover Redis bez persystencji kasuje sesje; timeouty rekomendacji to szum"}

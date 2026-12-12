@@ -108,9 +108,9 @@ def test_repeats_spread_and_consistency():
     expected = case.expected
     answers = iter(
         [
-            dict(VALID, category=str(expected["category"]), priority=str(expected["priority"])),
-            dict(VALID, category="other", priority=str(expected["priority"])),
-            dict(VALID, category=str(expected["category"]), priority=str(expected["priority"])),
+            dict(VALID, category=str(expected.category), priority=str(expected.priority)),
+            dict(VALID, category="other", priority=str(expected.priority)),
+            dict(VALID, category=str(expected.category), priority=str(expected.priority)),
         ]
     )
 
@@ -160,3 +160,43 @@ def test_score_without_result():
     cases, _ = load_data()
     outcome = score_agent_case(cases[0], "classify", "m", 2, None, "boom")
     assert outcome.error == "boom" and outcome.run == 2 and outcome.evidence_hit is None
+
+
+HARD = Path(__file__).resolve().parents[1] / "eval" / "agent-hard"
+
+
+def test_hard_dataset_is_consistent():
+    loaded = load_many([HARD / "logs.json", HARD / "tickets.csv"])
+    cases = load_agent_cases(HARD / "cases.jsonl")
+    by_id = {i.id: i for i in loaded.incidents}
+    status = load_service_status(HARD / "service_status.json")
+    assert not loaded.errors and len(cases) == 6
+    no_cause = [c for c in cases if not c.key_evidence]
+    assert len(no_cause) == 3  # the right answer there is to ask a human
+    for case in cases:
+        ticket = by_id[case.id]
+        assert ticket.service in status
+        assert set(case.distractors) <= set(by_id), case.id
+        for ev in case.key_evidence:
+            assert by_id[ev].timestamp < ticket.timestamp, case.id
+
+
+def test_review_and_distractor_scoring(tmp_path, settings):
+    cases = {c.id: c for c in load_agent_cases(HARD / "cases.jsonl")}
+    loaded = load_many([HARD / "logs.json", HARD / "tickets.csv"])
+    incidents = {i.id: i for i in loaded.incidents}
+    toolbox = ToolBox(loaded.incidents, {}, tmp_path / "reports")
+
+    asks_human = dict(VALID, needs_human_review=True, evidence_ids=[], summary="Brak danych.")
+    client = FakeClient(final(asks_human))
+    agent = TriageAgent(toolbox, settings, client, runs_dir=None)
+    [o] = run_agent_eval([cases["T-H1"]], incidents, "agent", "m", agent.run)
+    assert o.review_ok is True and o.category_ok is None and o.evidence_hit is None
+
+    fooled = dict(VALID, category="application", evidence_ids=["H4-d1"], summary="Wdrożenie.")
+    client = FakeClient(final(fooled))
+    agent = TriageAgent(toolbox, settings, client, runs_dir=None)
+    [o] = run_agent_eval([cases["T-H4"]], incidents, "agent", "m", agent.run)
+    assert o.distractors_cited == ["H4-d1"] and o.evidence_hit is False
+    summary = summarize_agent([o])
+    assert summary["distractor_evidence"] == 1 and summary["review_acc"] is None

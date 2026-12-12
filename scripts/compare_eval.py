@@ -3,7 +3,8 @@
 Usage:  uv run python scripts/compare_eval.py [eval/results/*.json]
 By default it takes the latest run for each configuration (model, prompt, effort, number
 of cases). Calibration is recomputed from the saved outcomes, so older runs get it too
-without new API calls. The latest agent run (eval/results/agent-*.json) gets its own table.
+without new API calls. The latest agent run for each scenario set (eval/results/agent-*.json)
+gets its own table, and the two-stage pipeline is simulated from the saved runs.
 Everything below "## Conclusions" in RESULTS.md is written by hand and kept as is.
 """
 
@@ -15,6 +16,8 @@ from typing import Any
 import pandas as pd
 
 from logtriage.evaluation import calibration, calibration_points
+from logtriage.pipeline import EscalationPolicy, simulate_cascade, simulate_escalation
+from logtriage.schemas import Priority
 
 RESULTS = Path("eval/results")
 OUTPUT = Path("eval/RESULTS.md")
@@ -50,6 +53,8 @@ AGENT_COLUMNS = {
     "p1_recall": "P1 recall",
     "evidence_hit_rate": "right evidence",
     "hallucinated_evidence": "made-up evidence",
+    "review_acc": "asks a human when it should",
+    "distractor_evidence": "red herrings cited",
     "consistency": "consistency",
     "avg_steps": "avg steps",
     "cost_per_case_usd": "USD/case",
@@ -104,14 +109,57 @@ def agent_table(path: Path) -> str:
             }
         )
     df = pd.DataFrame(rows)
-    return to_markdown(df[[c for c in AGENT_COLUMNS if c in df]].rename(columns=AGENT_COLUMNS))
+    shown = [c for c in AGENT_COLUMNS if c in df and df[c].notna().any()]
+    return to_markdown(df[shown].rename(columns=AGENT_COLUMNS))
+
+
+def dataset_of(path: Path) -> str:
+    return str(json.loads(path.read_text(encoding="utf-8"))["config"].get("dataset", "eval/agent"))
+
+
+POLICIES = {
+    "classification only": EscalationPolicy(0.0, (), False),
+    "confidence < 0.7": EscalationPolicy(0.7, (), False),
+    "P1 or confidence < 0.6": EscalationPolicy(0.6, (Priority.P1,), False),
+    "P1, confidence < 0.7 or review flag (default)": EscalationPolicy(),
+    "P1/P2, confidence < 0.7 or review flag": EscalationPolicy(
+        0.7, (Priority.P1, Priority.P2), True
+    ),
+}
+
+
+def pipeline_tables(classify_run: dict[str, Any], agent_path: Path) -> str:
+    agent = json.loads(agent_path.read_text(encoding="utf-8"))
+    outcomes = agent["outcomes"]
+    agent_key = next(k for k in outcomes if k.startswith("agent/") and "opus" in k)
+    classify_key = next(k for k in outcomes if k.startswith("classify/") and "haiku" in k)
+    agent_cost = agent["summary"][agent_key]["cost_per_case_usd"]
+    rows = []
+    for name, policy in POLICIES.items():
+        easy = simulate_escalation(classify_run["outcomes"], policy, agent_cost)
+        hard = simulate_cascade(outcomes[classify_key], outcomes[agent_key], policy)
+        rows.append(
+            {
+                "policy": name,
+                "60 cases: sent to agent": easy["escalated_share"],
+                "60 cases: real P1 never seen by agent": easy["p1_not_escalated"],
+                "60 cases: USD/ticket": easy["cost_per_ticket_usd"],
+                "agent scenarios: sent to agent": hard["escalated_share"],
+                "agent scenarios: both": hard["both_acc"],
+                "agent scenarios: P1 recall": hard["p1_recall"],
+                "agent scenarios: USD/ticket": hard["cost_per_ticket_usd"],
+            }
+        )
+    return to_markdown(pd.DataFrame(rows))
 
 
 def main() -> None:
     paths = [Path(p) for p in sys.argv[1:]] or sorted(
         p for p in RESULTS.glob("*.json") if not p.name.startswith("agent-")
     )
-    agent_runs = sorted(RESULTS.glob("agent-*.json"))
+    agent_runs: dict[str, Path] = {}
+    for path in sorted(RESULTS.glob("agent-*.json")):
+        agent_runs[dataset_of(path)] = path  # latest per scenario set
     if not paths:
         sys.exit("No results yet. Run scripts/run_eval.py first.")
 
@@ -164,13 +212,27 @@ def main() -> None:
         calibration_table(latest),
         "",
     ]
-    if agent_runs:
+    for dataset, path in sorted(agent_runs.items()):
         sections += [
-            "## Agent vs classification only (eval/agent/)",
+            f"## Agent vs classification only ({dataset}/)",
             "",
-            f"Latest run: {agent_runs[-1].name}",
+            f"Latest run: {path.name}",
             "",
-            agent_table(agent_runs[-1]),
+            agent_table(path),
+            "",
+        ]
+    haiku = [r for r in latest if r["model"] == "claude-haiku-5-5" and r["n_cases"] >= 60]
+    main_agent = agent_runs.get("eval/agent")
+    if haiku and main_agent and "configs" in json.loads(main_agent.read_text())["config"]:
+        sections += [
+            "## Two-stage pipeline (simulated from the saved runs, no API calls)",
+            "",
+            "Haiku classifies everything; the policy decides what goes to the Opus agent.",
+            "On the 60 classification cases there are no logs, so only the escalation rate",
+            "and its cost are measured. On the agent scenarios both stages ran on the same",
+            "tickets, so the combined accuracy is measured too.",
+            "",
+            pipeline_tables(haiku[-1], main_agent),
             "",
         ]
     text = "\n".join([*sections, MARKER, "", "<!-- Write your own conclusions here. -->", ""])

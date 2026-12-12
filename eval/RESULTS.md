@@ -48,6 +48,21 @@ Latest run: agent-20261212T201212-low.json
 | classify/claude-opus-5-5 | 3 | 0 | 0.5 | 0.667 | 0.25 | 0.25-0.25 | 0.8 |  | 0 | 1.0 | 1.0 | 0.01442 | 2.83 |
 | classify/claude-haiku-5-5 | 3 | 0 | 0.5 | 0.5 | 0.25 | 0.25-0.25 | 0.4 |  | 0 | 1.0 | 1.0 | 0.00037 | 1.88 |
 
+## Two-stage pipeline (simulated from the saved runs, no API calls)
+
+Haiku classifies everything; the policy decides what goes to the Opus agent.
+On the 60 classification cases there are no logs, so only the escalation rate
+and its cost are measured. On the agent scenarios both stages ran on the same
+tickets, so the combined accuracy is measured too.
+
+| policy | 60 cases: sent to agent | 60 cases: real P1 never seen by agent | 60 cases: USD/ticket | agent scenarios: sent to agent | agent scenarios: both | agent scenarios: P1 recall | agent scenarios: USD/ticket |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| classification only | 0.0 | 48 | 0.0003 | 0.0 | 0.25 | 0.4 | 0.0004 |
+| confidence < 0.7 | 0.15 | 45 | 0.0135 | 0.889 | 0.889 | 1.0 | 0.0786 |
+| P1 or confidence < 0.6 | 0.4 | 0 | 0.0355 | 0.722 | 0.778 | 0.8 | 0.0652 |
+| P1, confidence < 0.7 or review flag (default) | 0.472 | 0 | 0.0419 | 1.0 | 0.889 | 1.0 | 0.0884 |
+| P1/P2, confidence < 0.7 or review flag | 0.583 | 0 | 0.0517 | 1.0 | 0.889 | 1.0 | 0.0884 |
+
 ## Conclusions
 
 ### Classification (60 cases)
@@ -108,6 +123,15 @@ full disk in T-A1. Neither agent cited a record that does not exist in any of 72
 I wrote these scenarios myself and the cause is always in the logs. That is the best
 possible case for an agent. I don't know yet how it behaves when the logs have nothing
 useful or a lot of noise.
+
+### Two stages
+
+Every answer from both evaluations is saved, so an escalation rule can be replayed without
+new API calls (table above). With the default rule (P1, confidence below 0.7 or the review
+flag) no real P1 skips the agent on either set, the agent scenarios keep the agent's 0.889,
+and 47% of the 60 classification cases go to the agent. A 0.6 threshold without the review
+flag is cheaper but lets the ransomware in T-A11 through as P2. Adding P2 to the rule costs
+more and changes nothing.
 
 ### Decision
 

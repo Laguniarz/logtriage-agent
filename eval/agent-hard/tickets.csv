@@ -1,0 +1,7 @@
+ticket_id,created_at,reporter,service,priority,title,description
+T-H1,14.12.2026 09:28,a.kowal,hr-portal,P2,Portal HR nie działa,"Nie mogę otworzyć wniosku urlopowego w portalu HR, cały czas kręci się kółko. Proszę o pomoc."
+T-H2,14.12.2026 10:50,service-desk,printers,P3,Drukarka drukuje puste kartki,Drukarka PRN-3F na 3 piętrze drukuje puste kartki.
+T-H3,14.12.2026 09:50,r.mazur,vpn-gateway,P2,VPN mnie rozłącza,"Od rana VPN rozłącza mnie co kilka minut, nie da się pracować."
+T-H4,14.12.2026 11:40,service-desk,payment-api,P2,Nie działa BLIK,"Klienci zgłaszają, że płatności BLIK nie przechodzą od kilkunastu minut. Kartą da się zapłacić."
+T-H5,14.12.2026 09:10,cfo-office,reporting,P2,Pusty raport sprzedaży,"Raport sprzedaży za wczoraj jest pusty, zarząd czeka na liczby na 10:00."
+T-H6,14.12.2026 14:05,service-desk,mobile-api,P3,Aplikacja wylogowuje,"Aplikacja mobilna wylogowuje mnie w kółko, po zalogowaniu po minucie znowu pyta o hasło. Kilku klientów pisze to samo."

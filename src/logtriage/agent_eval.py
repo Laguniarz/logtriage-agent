@@ -10,6 +10,11 @@ a stronger model. Repeats show how stable the results are.
 
 Per case we score category and priority, whether the agent cited at least one key log
 entry (key_evidence), whether it cited records that do not exist, steps, cost and time.
+
+eval/agent-hard/ adds scenarios that are not the agent's best case: the cause is not in the
+logs at all (the right answer is to ask a human, not to invent a cause), or it is buried in
+unrelated errors. There we also score the review flag and citations of red herrings
+(distractors): records that look suspicious but have nothing to do with the incident.
 """
 
 import statistics
@@ -30,12 +35,21 @@ from logtriage.schemas import Category, Priority
 MODES = ("agent", "classify")
 
 
+class AgentExpected(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: Category | None = None
+    priority: Priority | None = None
+    needs_human_review: bool | None = None
+
+
 class AgentCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    id: str  # ticket id in eval/agent/tickets.csv
-    expected: dict[str, Category | Priority]
-    key_evidence: list[str]
+    id: str  # ticket id in the scenario's tickets.csv
+    expected: AgentExpected
+    key_evidence: list[str] = []  # empty: the cause is not in the logs
+    distractors: list[str] = []  # red herrings that must not be cited as evidence
     note: str = ""
 
 
@@ -50,15 +64,17 @@ class AgentOutcome:
     mode: str  # "agent" or "classify"
     model: str
     run: int
-    expected: dict[str, str]
+    expected: dict[str, Any]
     predicted: dict[str, Any] | None = None
     error: str | None = None
-    category_ok: bool = False
-    priority_ok: bool = False
+    category_ok: bool | None = None  # None: not scored for this case
+    priority_ok: bool | None = None
+    review_ok: bool | None = None
     priority_off_by: int | None = None
     evidence_ids: list[str] = field(default_factory=list)
-    evidence_hit: bool | None = None  # None in classify mode (no evidence)
+    evidence_hit: bool | None = None  # None in classify mode or when there is no key evidence
     unknown_evidence: list[str] = field(default_factory=list)
+    distractors_cited: list[str] = field(default_factory=list)
     steps: int = 1
     tool_calls: int = 0
     cost_usd: float = 0.0
@@ -69,11 +85,16 @@ def score_agent_case(
     case: AgentCase, mode: str, model: str, run: int, result: Any, error: str | None
 ) -> AgentOutcome:
     """result is an AgentResult (agent mode) or a ClassificationResult (classify mode)."""
-    expected = {k: str(v) for k, v in case.expected.items()}
+    expected = case.expected.model_dump(mode="json", exclude_none=True)
     outcome = AgentOutcome(case.id, mode, model, run, expected)
+    scored_evidence = mode == "agent" and bool(case.key_evidence)
     if result is None:
         outcome.error = error
-        outcome.evidence_hit = False if mode == "agent" else None
+        # a failed call counts as wrong for everything that is scored
+        outcome.category_ok = False if "category" in expected else None
+        outcome.priority_ok = False if "priority" in expected else None
+        outcome.review_ok = False if "needs_human_review" in expected else None
+        outcome.evidence_hit = False if scored_evidence else None
         return outcome
 
     pred = result.report if mode == "agent" else result.classification
@@ -83,8 +104,12 @@ def score_agent_case(
         "confidence": pred.confidence,
         "needs_human_review": pred.needs_human_review,
     }
-    outcome.category_ok = outcome.predicted["category"] == expected.get("category")
-    outcome.priority_ok = outcome.predicted["priority"] == expected.get("priority")
+    if "category" in expected:
+        outcome.category_ok = outcome.predicted["category"] == expected["category"]
+    if "priority" in expected:
+        outcome.priority_ok = outcome.predicted["priority"] == expected["priority"]
+    if "needs_human_review" in expected:
+        outcome.review_ok = pred.needs_human_review == expected["needs_human_review"]
     if "priority" in expected:
         outcome.priority_off_by = abs(
             PRIORITY_RANK[Priority(outcome.predicted["priority"])]
@@ -94,15 +119,24 @@ def score_agent_case(
     outcome.latency_s = result.latency_s
     if mode == "agent":
         outcome.evidence_ids = list(pred.evidence_ids)
-        outcome.evidence_hit = any(e in pred.evidence_ids for e in case.key_evidence)
+        if scored_evidence:
+            outcome.evidence_hit = any(e in pred.evidence_ids for e in case.key_evidence)
         outcome.unknown_evidence = list(result.unknown_evidence)
+        outcome.distractors_cited = [e for e in pred.evidence_ids if e in case.distractors]
         outcome.steps = len(result.steps)
         outcome.tool_calls = sum(len(s.tool_calls) for s in result.steps)
     return outcome
 
 
-def _rate(values: list[bool]) -> float | None:
-    return round(sum(values) / len(values), 3) if values else None
+def _rate(values: list[bool | None]) -> float | None:
+    scored = [v for v in values if v is not None]
+    return round(sum(scored) / len(scored), 3) if scored else None
+
+
+def _all_ok(o: AgentOutcome) -> bool | None:
+    """Every scored field right; None when the case scores neither category nor priority."""
+    scored = [v for v in (o.category_ok, o.priority_ok) if v is not None]
+    return all(scored) if scored else None
 
 
 def _rates(outcomes: list[AgentOutcome]) -> dict[str, float | None]:
@@ -110,8 +144,9 @@ def _rates(outcomes: list[AgentOutcome]) -> dict[str, float | None]:
     return {
         "category_acc": _rate([o.category_ok for o in outcomes]),
         "priority_acc": _rate([o.priority_ok for o in outcomes]),
-        "both_acc": _rate([o.category_ok and o.priority_ok for o in outcomes]),
+        "both_acc": _rate([_all_ok(o) for o in outcomes]),
         "p1_recall": _rate([o.priority_ok for o in p1]),
+        "review_acc": _rate([o.review_ok for o in outcomes]),
     }
 
 
@@ -138,6 +173,7 @@ def summarize_agent(outcomes: list[AgentOutcome]) -> dict[str, Any]:
         ),
         "evidence_hit_rate": _rate([bool(e) for e in evidence]),
         "hallucinated_evidence": sum(len(o.unknown_evidence) for o in outcomes),
+        "distractor_evidence": sum(len(o.distractors_cited) for o in outcomes),
         "consistency": _rate([len(v) == 1 for v in by_case.values()]) if len(runs) > 1 else None,
         "avg_steps": round(statistics.mean(o.steps for o in ok), 2) if ok else None,
         "avg_tool_calls": round(statistics.mean(o.tool_calls for o in ok), 2) if ok else None,

@@ -11,7 +11,7 @@ jest wyraźnie słabszy w generowaniu ustrukturyzowanych odpowiedzi
 to załagodzić używając Claude na Amazon Bedrock, czyli wykorzystywać model wywoływany
 przez konto AWS klienta, z uprawnieniami IAM zamiast klucza API
 
-# 2026-12-12: Hosting aplikacji: AWS zamiast serwera domowego
+## 2026-12-12: Hosting aplikacji: AWS zamiast serwera domowego
 **Wybrałem:** wdrożenie agenta (kontenera) w AWS przez Terraform.
 Model nadal działa u Anthropic, w AWS stoi moja aplikacja, która go wywołuje.
 **Dlaczego:** AWS zapewnia infrastrukturę firmom, które nie mają własnej,
@@ -52,3 +52,15 @@ P1 recall 1,0 i pełną powtarzalność, a jest ok. 40 razy tańszy i 2 razy szy
 a Opus z v2 przeoczył jeden incydent P1.
 **Konsekwencje:** Haiku czasem zawyża priorytet (więcej fałszywych alarmów). Agent zostaje
 na Opusie do czasu osobnej ewaluacji. Zbiór testowy jest mały, wynik trzeba potwierdzić.
+
+## 2026-12-12: Dwa etapy i reguła eskalacji do agenta
+**Wybrałem:** `logtriage auto`: Haiku klasyfikuje wszystko, do agenta na Opusie idzie
+incydent z P1, pewnością poniżej 0,7 albo flagą do przeglądu.
+**Dlaczego:** porównanie na tym samym modelu pokazało, że różnicę robią narzędzia
+(25% wobec 89% trafień na scenariuszach agenta), ale agent kosztuje ok. 200 razy więcej.
+Regułę sprawdziłem offline na zapisanych wynikach obu ewaluacji: przy tej regule żaden
+prawdziwy P1 nie omija agenta, a do agenta trafia 47% zgłoszeń z (celowo trudnego) zbioru.
+**Odrzuciłem:** próg 0,6 bez flagi przeglądu, bo przepuszcza ransomware z T-A11 jako P2.
+Dodanie P2 do reguły, bo podnosi koszt i nie poprawia wyniku.
+**Konsekwencje:** gdy agent zawiedzie, zostaje wynik klasyfikacji. Lambda dalej robi tylko
+klasyfikację, agent działa na żądanie.

@@ -1,0 +1,103 @@
+{
+ "hr-portal": {
+  "status": "operational",
+  "p95_latency_ms": 260,
+  "error_rate_pct": 0.1,
+  "depends_on": [
+   "sso"
+  ]
+ },
+ "sso": {
+  "status": "operational",
+  "depends_on": []
+ },
+ "printers": {
+  "status": "operational",
+  "queues_paused": [
+   "PRN-1F"
+  ],
+  "depends_on": []
+ },
+ "vpn-gateway": {
+  "status": "operational",
+  "active_sessions": 214,
+  "tunnel_error_rate_pct": 0.0,
+  "depends_on": []
+ },
+ "payment-api": {
+  "status": "degraded",
+  "blik_success_rate_pct": 0,
+  "card_success_rate_pct": 99.2,
+  "depends_on": [
+   "dns-resolver",
+   "fraud-scoring"
+  ]
+ },
+ "dns-resolver": {
+  "status": "degraded",
+  "servfail_rate_pct": 35,
+  "depends_on": []
+ },
+ "fraud-scoring": {
+  "status": "operational",
+  "p95_latency_ms": 880,
+  "depends_on": []
+ },
+ "checkout-web": {
+  "status": "operational",
+  "last_deploy": "2026-12-14T10:20:30Z",
+  "depends_on": [
+   "payment-api"
+  ]
+ },
+ "reporting": {
+  "status": "operational",
+  "depends_on": [
+   "reporting-db",
+   "etl"
+  ]
+ },
+ "reporting-db": {
+  "status": "operational",
+  "disk_used_pct": 85,
+  "depends_on": []
+ },
+ "etl": {
+  "status": "degraded",
+  "failed_jobs_24h": [
+   "sales_daily"
+  ],
+  "depends_on": [
+   "iam"
+  ]
+ },
+ "iam": {
+  "status": "operational",
+  "last_change": "2026-12-13T22:00:00Z",
+  "depends_on": []
+ },
+ "mobile-api": {
+  "status": "degraded",
+  "forced_relogins_per_min": 3400,
+  "depends_on": [
+   "auth-service",
+   "redis-sessions",
+   "recommendations-svc"
+  ]
+ },
+ "auth-service": {
+  "status": "operational",
+  "depends_on": []
+ },
+ "redis-sessions": {
+  "status": "degraded",
+  "role": "primary (since failover 12:58 UTC)",
+  "keys": 1200,
+  "depends_on": []
+ },
+ "recommendations-svc": {
+  "status": "degraded",
+  "p95_latency_ms": 2100,
+  "depends_on": []
+ }
+}
