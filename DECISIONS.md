@@ -43,3 +43,12 @@ działają na moim sprzęcie, a w Dockerze już nie.
 **Odrzuciłem:** Haiku 5.5 na start, bo może okazać się zbyt słaby 
 **Konsekwencje:** wyższy koszt ewaluacyjny
 
+
+## 2026-12-12: Aktualizacja po ewaluacji: Haiku 5.5 + prompt v2 do klasyfikacji
+**Wybrałem:** claude-haiku-5-5 z promptem v2 jako domyślne ustawienie klasyfikacji.
+**Dlaczego:** w ewaluacji na 32 przypadkach Haiku miał praktycznie te same wyniki co Opus,
+P1 recall 1,0 i pełną powtarzalność, a jest ok. 40 razy tańszy i 2 razy szybszy.
+**Odrzuciłem:** Opus 5.5 jako domyślny. Hipoteza z początku projektu się nie potwierdziła,
+a Opus z v2 przeoczył jeden incydent P1.
+**Konsekwencje:** Haiku czasem zawyża priorytet (więcej fałszywych alarmów). Agent zostaje
+na Opusie do czasu osobnej ewaluacji. Zbiór testowy jest mały, wynik trzeba potwierdzić.

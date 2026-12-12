@@ -1,0 +1,1100 @@
+{
+  "config": {
+    "model": "claude-opus-5-5",
+    "prompt_version": "v2",
+    "effort": "low",
+    "repeats": 1,
+    "cases_file": "eval/cases.jsonl",
+    "n_cases": 32
+  },
+  "summary": {
+    "runs": 32,
+    "errors": 0,
+    "category_acc": 0.967,
+    "priority_acc": 0.839,
+    "priority_within_1": 1.0,
+    "both_acc": 0.8,
+    "review_acc": 1.0,
+    "p1_recall": 0.889,
+    "p1_precision": 1.0,
+    "consistency": null,
+    "cost_total_usd": 0.4459,
+    "cost_per_case_usd": 0.01393,
+    "latency_avg_s": 2.85,
+    "latency_p95_s": 3.46,
+    "per_tag": {
+      "ambiguous": {
+        "n": 2,
+        "category_acc": 1.0,
+        "priority_acc": 1.0
+      },
+      "clear": {
+        "n": 26,
+        "category_acc": 0.962,
+        "priority_acc": 0.808
+      },
+      "en": {
+        "n": 1,
+        "category_acc": 1.0,
+        "priority_acc": 1.0
+      },
+      "injection": {
+        "n": 1,
+        "category_acc": 1.0,
+        "priority_acc": 1.0
+      },
+      "pl": {
+        "n": 10,
+        "category_acc": 1.0,
+        "priority_acc": 1.0
+      },
+      "severity-mismatch": {
+        "n": 2,
+        "category_acc": 1.0,
+        "priority_acc": 1.0
+      },
+      "vague": {
+        "n": 1,
+        "category_acc": null,
+        "priority_acc": null
+      }
+    },
+    "category_confusions": [
+      {
+        "expected": "network",
+        "predicted": "application",
+        "count": 1
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "case_id": "C01",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "database",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "database",
+        "priority": "P1",
+        "probable_cause": "Wyczerpana pula połączeń do bazy danych (50/50) w payment-api, prawdopodobnie przez wolne zapytania lub wycieki połączeń, co blokuje wszystkie płatności.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Sprawdzić aktywne sesje i długo trwające zapytania/blokady w bazie płatności",
+          "Zrestartować instancje payment-api lub tymczasowo zwiększyć pulę, aby przywrócić płatności",
+          "Zweryfikować ostatnie wdrożenia pod kątem wycieków połączeń i w razie potrzeby wykonać rollback"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01416,
+      "latency_s": 3.52,
+      "input_tokens": 2290,
+      "output_tokens": 250,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C02",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "database",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "database",
+        "priority": "P4",
+        "probable_cause": "Zapytanie raportowe na replice wykonuje pełny skan tabeli invoices (brak odpowiedniego indeksu), co spowalnia nocny job raportowy bez wpływu na klientów.",
+        "confidence": 0.8,
+        "suggested_actions": [
+          "Sprawdzić plan zapytania (EXPLAIN ANALYZE) i rozważyć dodanie indeksu na filtrowanych kolumnach invoices",
+          "Zweryfikować, czy job raportowy nie zwiększa opóźnienia replikacji",
+          "Monitorować czas trwania zapytania w kolejnych nocnych uruchomieniach"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014052,
+      "latency_s": 3.45,
+      "input_tokens": 2288,
+      "output_tokens": 245,
+      "category_ok": true,
+      "priority_ok": false,
+      "priority_off_by": 1,
+      "review_ok": null
+    },
+    {
+      "case_id": "C03",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "database",
+        "priority": "P2"
+      },
+      "predicted": {
+        "category": "database",
+        "priority": "P2",
+        "probable_cause": "Opóźnienie replikacji (45 s) na replice odczytowej db-replica-2 powoduje serwowanie nieaktualnych stanów magazynowych na stronach produktów.",
+        "confidence": 0.75,
+        "suggested_actions": [
+          "Sprawdzić przyczynę lagu replikacji (obciążenie I/O, długie transakcje na primary, przepustowość sieci między węzłami)",
+          "Rozważyć tymczasowe wyłączenie db-replica-2 z puli odczytów lub kierowanie odczytów stanów magazynowych na primary",
+          "Monitorować, czy lag rośnie, i sprawdzić, czy nieaktualne stany powodują sprzedaż niedostępnych produktów"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014628,
+      "latency_s": 3.46,
+      "input_tokens": 2277,
+      "output_tokens": 276,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C04",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "database",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "database",
+        "priority": "P4",
+        "probable_cause": "Sporadyczne zakleszczenia transakcji na tabeli order_items wynikające z konkurencyjnego dostępu, obsłużone automatycznym ponowieniem.",
+        "confidence": 0.8,
+        "suggested_actions": [
+          "Monitorować częstotliwość deadlocków na order_items i ustawić alert przy wzroście",
+          "Przeanalizować logi deadlocków pod kątem kolejności blokowania wierszy w transakcjach",
+          "Rozważyć ujednolicenie kolejności operacji lub dodanie indeksów w zapytaniach na order_items"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013656,
+      "latency_s": 2.94,
+      "input_tokens": 2279,
+      "output_tokens": 227,
+      "category_ok": true,
+      "priority_ok": false,
+      "priority_off_by": 1,
+      "review_ok": null
+    },
+    {
+      "case_id": "C05",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "network",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "network",
+        "priority": "P1",
+        "probable_cause": "Awaria wewnętrznego DNS (core-dns) – wszystkie resolwery zwracają SERVFAIL dla strefy *.internal.example, przez co usługi nie mogą się nawzajem odnaleźć.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Sprawdzić stan i logi serwerów autorytatywnych dla strefy internal.example (ostatnie zmiany w strefie, DNSSEC, dostępność upstreamu) i wycofać ostatnią zmianę konfiguracji.",
+          "Tymczasowo przywrócić rozwiązywanie nazw (restart/rollback core-dns, statyczne wpisy lub fallback resolver dla kluczowych usług).",
+          "Ogłosić incydent P1 i po przywróceniu DNS zweryfikować, że API gateway przestał zwracać 502."
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.015608,
+      "latency_s": 3.83,
+      "input_tokens": 2292,
+      "output_tokens": 322,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C06",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "network",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "network",
+        "priority": "P3",
+        "probable_cause": "Prawdopodobnie zbyt krótki timeout sesji lub interwał renegocjacji kluczy (rekey/lifetime) na bramie VPN, rozłączający część klientów co ok. 60 minut.",
+        "confidence": 0.7,
+        "suggested_actions": [
+          "Sprawdzić konfigurację vpn-gateway: session timeout, IKE/IPsec lifetime i rekey oraz logi rozłączeń dla zgłaszających użytkowników.",
+          "Ustalić, czy problem dotyczy konkretnej wersji klienta VPN, systemu lub lokalizacji użytkowników.",
+          "Porównać ustawienia lifetime po stronie klienta i serwera i ujednolicić je w razie rozbieżności."
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014932,
+      "latency_s": 3.42,
+      "input_tokens": 2318,
+      "output_tokens": 283,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C07",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "network",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "network",
+        "priority": "P3",
+        "probable_cause": "Degradacja łącza WAN do biura we Wrocławiu (np. przeciążenie lub problem u operatora) powodująca utratę pakietów i podwyższone opóźnienia.",
+        "confidence": 0.8,
+        "suggested_actions": [
+          "Sprawdzić wykorzystanie pasma i błędy interfejsu na office-router oraz status u operatora łącza",
+          "Uruchomić mtr/traceroute do biura we Wrocławiu, by zlokalizować odcinek z utratą pakietów",
+          "Monitorować trend; przy wzroście strat eskalować do ISP lub przełączyć na łącze zapasowe"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01404,
+      "latency_s": 3.07,
+      "input_tokens": 2285,
+      "output_tokens": 245,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C08",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "network",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P3",
+        "probable_cause": "Węzeł web-04 nie odpowiada poprawnie na health check (awaria aplikacji lub hosta), load balancer wyłączył go z puli.",
+        "confidence": 0.6,
+        "suggested_actions": [
+          "Sprawdzić logi aplikacji i stan hosta web-04 oraz odpowiedź endpointu health check",
+          "Zweryfikować obciążenie pozostałych 3 węzłów i zapas pojemności",
+          "Po naprawie przywrócić web-04 do puli i potwierdzić przejście health checków"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01334,
+      "latency_s": 3.08,
+      "input_tokens": 2285,
+      "output_tokens": 210,
+      "category_ok": false,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C09",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "security",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "security",
+        "priority": "P4",
+        "probable_cause": "Zautomatyzowany atak brute-force SSH na konto root z zewnętrznego adresu IP, skutecznie zablokowany przez fail2ban.",
+        "confidence": 0.8,
+        "suggested_actions": [
+          "Zweryfikować w logach bastionu, że nie było udanego logowania z 185.220.101.4 ani innych podejrzanych IP",
+          "Potwierdzić, że logowanie na root przez SSH jest wyłączone (PermitRootLogin no) i dozwolone są tylko klucze",
+          "Rozważyć ograniczenie dostępu do bastionu do VPN lub allowlisty IP"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013964,
+      "latency_s": 2.42,
+      "input_tokens": 2286,
+      "output_tokens": 241,
+      "category_ok": true,
+      "priority_ok": false,
+      "priority_off_by": 1,
+      "review_ok": null
+    },
+    {
+      "case_id": "C10",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "security",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "security",
+        "priority": "P1",
+        "probable_cause": "Infekcja ransomware na laptopie w księgowości, która szyfruje pliki na udziale sieciowym F:.",
+        "confidence": 0.92,
+        "suggested_actions": [
+          "Natychmiast odłączyć zainfekowany laptop od sieci (bez wyłączania zasilania) i zablokować jego dostęp do udziału F:",
+          "Ograniczyć dostęp do udziału F: (tylko do odczytu lub odmontować), ustalić zakres zaszyfrowanych plików i sprawdzić inne stacje pod kątem infekcji",
+          "Uruchomić procedurę reagowania na incydenty bezpieczeństwa, zweryfikować integralność backupów udziału i przygotować odtworzenie danych"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.014836,
+      "latency_s": 2.96,
+      "input_tokens": 2314,
+      "output_tokens": 279,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C11",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "security",
+        "priority": "P2"
+      },
+      "predicted": {
+        "category": "security",
+        "priority": "P2",
+        "probable_cause": "Pracownik padł ofiarą phishingu podszywającego się pod Microsoft 365 i ujawnił hasło, a konto pozostaje aktywne i może zostać przejęte.",
+        "confidence": 0.8,
+        "suggested_actions": [
+          "Natychmiast zresetować hasło, unieważnić aktywne sesje i tokeny oraz wymusić MFA na koncie pracownika",
+          "Przejrzeć logi logowań i aktywności konta (reguły przekierowań, wysłane maile, dostęp do plików) pod kątem przejęcia",
+          "Zablokować domenę/URL phishingowy i usunąć podobne wiadomości z pozostałych skrzynek"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.014488,
+      "latency_s": 3.09,
+      "input_tokens": 2312,
+      "output_tokens": 262,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C12",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "storage",
+        "priority": "P2"
+      },
+      "predicted": {
+        "category": "storage",
+        "priority": "P2",
+        "probable_cause": "Zapełnienie partycji /var/log na log-collectorze powoduje odrzucanie zdarzeń i utratę alertowania opartego na logach.",
+        "confidence": 0.88,
+        "suggested_actions": [
+          "Zwolnić miejsce na /var/log (rotacja/kompresja/usunięcie starych logów) lub powiększyć wolumen",
+          "Sprawdzić, czy logrotate i retencja działają oraz co spowodowało nagły przyrost logów",
+          "Do czasu przywrócenia monitorować krytyczne usługi alternatywnymi metrykami/health-checkami"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01378,
+      "latency_s": 3.04,
+      "input_tokens": 2280,
+      "output_tokens": 233,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C13",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "storage",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "storage",
+        "priority": "P3",
+        "probable_cause": "Przekroczony limit (quota) docelowego bucketu backupów uniemożliwił zapis nocnej kopii file-server.",
+        "confidence": 0.85,
+        "suggested_actions": [
+          "Sprawdzić zajętość i quota bucketu oraz politykę retencji, usunąć lub zarchiwizować stare kopie albo zwiększyć limit.",
+          "Ręcznie uruchomić ponownie backup file-server po zwolnieniu miejsca i zweryfikować jego poprawność.",
+          "Dodać alert na zbliżanie się do limitu quota bucketu."
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013656,
+      "latency_s": 2.82,
+      "input_tokens": 2279,
+      "output_tokens": 227,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C14",
+      "run": 1,
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "storage",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "storage",
+        "priority": "P4",
+        "probable_cause": "Stopniowy przyrost danych na /srv serwera plików; przy tempie ~1% dziennie zapełnienie nastąpi za ok. 2 tygodnie.",
+        "confidence": 0.7,
+        "suggested_actions": [
+          "Zidentyfikować katalogi o największym przyroście na /srv (du/ncdu) i usunąć lub zarchiwizować zbędne dane",
+          "Zaplanować rozszerzenie wolumenu lub politykę retencji przed osiągnięciem 95%",
+          "Ustawić alert progowy na 90% i prognozę zapełnienia"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013652,
+      "latency_s": 2.63,
+      "input_tokens": 2268,
+      "output_tokens": 229,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C15",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P1",
+        "probable_cause": "Błąd w kodzie wdrożonym w wersji v2.31.0 (NullPointerException w CartService.applyDiscount) blokuje wszystkie zamówienia.",
+        "confidence": 0.93,
+        "suggested_actions": [
+          "Natychmiast wycofać wdrożenie do poprzedniej wersji checkout-web (rollback v2.31.0)",
+          "Potwierdzić po rollbacku, że składanie zamówień działa i błędy HTTP 500 ustały",
+          "Przeanalizować zmianę w CartService.applyDiscount i dodać test regresyjny przed ponownym wdrożeniem"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013976,
+      "latency_s": 2.62,
+      "input_tokens": 2294,
+      "output_tokens": 240,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C16",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P3",
+        "probable_cause": "Błąd w logice obliczania lub agregacji sumy VAT w module eksportu PDF raportu kwartalnego.",
+        "confidence": 0.75,
+        "suggested_actions": [
+          "Porównać sumę VAT w PDF z danymi źródłowymi i wersją raportu w innym formacie, aby zlokalizować błąd (eksport vs. agregacja)",
+          "Sprawdzić ostatnie zmiany w kodzie generatora PDF i logice zaokrągleń/stawek VAT",
+          "Ostrzec użytkowników raportów przed używaniem kwartalnego PDF do rozliczeń do czasu poprawki"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014172,
+      "latency_s": 2.98,
+      "input_tokens": 2313,
+      "output_tokens": 246,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C17",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P3",
+        "probable_cause": "Błąd w kodzie profile-service przy kodowaniu znaków spoza podstawowego zakresu (emoji) w nazwie wyświetlanej, np. niewłaściwe kodowanie zamiast UTF-8/utf8mb4.",
+        "confidence": 0.85,
+        "suggested_actions": [
+          "Zidentyfikować w stack trace miejsce rzucania UnicodeEncodeError i poprawić kodowanie na UTF-8",
+          "Sprawdzić kodowanie w całym łańcuchu (szablony, serializacja, połączenie z bazą, np. utf8mb4)",
+          "Dodać test z emoji w display name i wdrożyć poprawkę"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01434,
+      "latency_s": 3.23,
+      "input_tokens": 2285,
+      "output_tokens": 260,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C18",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P2"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P3",
+        "probable_cause": "Wyciek pamięci w aplikacji search-api powoduje stały wzrost zużycia pamięci i cykliczne zabijanie kontenera przez OOM.",
+        "confidence": 0.75,
+        "suggested_actions": [
+          "Zebrać heap dump/profil pamięci z działającego poda przed kolejnym OOM i przeanalizować wyciek",
+          "Sprawdzić ostatnie wdrożenia search-api i rozważyć rollback, jeśli wzrost pamięci zaczął się po zmianie",
+          "Tymczasowo zwiększyć liczbę replik lub limit pamięci, aby ograniczyć 503 podczas restartów"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014244,
+      "latency_s": 2.77,
+      "input_tokens": 2296,
+      "output_tokens": 253,
+      "category_ok": true,
+      "priority_ok": false,
+      "priority_off_by": 1,
+      "review_ok": null
+    },
+    {
+      "case_id": "C19",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "certificate",
+        "priority": "P3"
+      },
+      "predicted": {
+        "category": "certificate",
+        "priority": "P3",
+        "probable_cause": "Certyfikat TLS dla auth.internal.example wygasa za 2 dni, a automatyczne odnawianie nie zostało skonfigurowane.",
+        "confidence": 0.85,
+        "suggested_actions": [
+          "Ręcznie odnowić certyfikat dla auth.internal.example i wdrożyć go na auth-service przed wygaśnięciem",
+          "Skonfigurować automatyczne odnawianie (np. cert-manager/ACME) dla tej domeny",
+          "Dodać alert na wygasanie certyfikatów z wyprzedzeniem min. 14-30 dni"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01374,
+      "latency_s": 2.72,
+      "input_tokens": 2280,
+      "output_tokens": 231,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C20",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "certificate",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "certificate",
+        "priority": "P1",
+        "probable_cause": "Certyfikat TLS sklepu shop-web wygasł w nocy i nie został odnowiony (prawdopodobnie zawiodło automatyczne odnawianie).",
+        "confidence": 0.95,
+        "suggested_actions": [
+          "Natychmiast odnowić lub wystawić nowy certyfikat TLS i wdrożyć go na load balancerze/serwerach shop-web",
+          "Zweryfikować w przeglądarce i narzędziem (np. openssl s_client) poprawność łańcucha i daty ważności",
+          "Sprawdzić, dlaczego automatyczne odnawianie nie zadziałało, i dodać alert o wygasaniu certyfikatów z wyprzedzeniem"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01478,
+      "latency_s": 3.12,
+      "input_tokens": 2340,
+      "output_tokens": 271,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C21",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "certificate",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "certificate",
+        "priority": "P4",
+        "probable_cause": "Certyfikat TLS dla intranet.example zbliża się do terminu wygaśnięcia (25 dni), wymaga planowego odnowienia.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Utworzyć i zaplanować zgłoszenie odnowienia certyfikatu intranet.example",
+          "Sprawdzić, czy dla tej domeny można włączyć automatyczne odnawianie (np. ACME)"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.012756,
+      "latency_s": 2.12,
+      "input_tokens": 2279,
+      "output_tokens": 182,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C22",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "access",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "access",
+        "priority": "P4",
+        "probable_cause": "Hasło użytkownika w Active Directory wygasło zgodnie z polityką haseł; problem dotyczy jednego konta.",
+        "confidence": 0.85,
+        "suggested_actions": [
+          "Zweryfikować tożsamość użytkownika i pomóc mu zmienić hasło (lub zresetować je w AD).",
+          "Sprawdzić, czy konto nie jest zablokowane po nieudanych próbach logowania.",
+          "Przypomnieć o powiadomieniach o zbliżającym się wygaśnięciu hasła."
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.013384,
+      "latency_s": 2.16,
+      "input_tokens": 2291,
+      "output_tokens": 211,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C23",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "access",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "access",
+        "priority": "P2",
+        "probable_cause": "Dostawca tożsamości SSO zwraca błąd 500 na /authorize, przez co żaden pracownik nie może zalogować się do aplikacji wewnętrznych.",
+        "confidence": 0.6,
+        "suggested_actions": [
+          "Sprawdzić logi i stan instancji IdP SSO (błędy 500 na /authorize, ostatnie wdrożenia, zależności jak baza/LDAP)",
+          "Zweryfikować, czy logowanie klientów lub aplikacji klienckich również zależy od tego IdP – jeśli tak, podnieść do P1",
+          "Rozważyć rollback ostatnich zmian w konfiguracji SSO i powiadomić pracowników o awarii"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.014484,
+      "latency_s": 3.15,
+      "input_tokens": 2276,
+      "output_tokens": 269,
+      "category_ok": true,
+      "priority_ok": false,
+      "priority_off_by": 1,
+      "review_ok": null
+    },
+    {
+      "case_id": "C24",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "access",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "access",
+        "priority": "P4",
+        "probable_cause": "Nowemu pracownikowi nie nadano jeszcze roli Developer w repozytorium backend w GitLab.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Zweryfikować z przełożonym zatwierdzenie dostępu dla nowego pracownika",
+          "Nadać rolę Developer w repozytorium backend zgodnie z procedurą onboardingu"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.01242,
+      "latency_s": 2.05,
+      "input_tokens": 2300,
+      "output_tokens": 161,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C25",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "other",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "other",
+        "priority": "P4",
+        "probable_cause": "Nieaktualny rok w statycznej treści stopki portalu HR (brak automatycznej aktualizacji roku).",
+        "confidence": 0.95,
+        "suggested_actions": [
+          "Poprawić rok w stopce portalu HR na 2026",
+          "Rozważyć dynamiczne generowanie roku w szablonie stopki"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.012028,
+      "latency_s": 1.68,
+      "input_tokens": 2302,
+      "output_tokens": 141,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C26",
+      "run": 1,
+      "tags": [
+        "clear",
+        "pl"
+      ],
+      "expected": {
+        "category": "other",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "other",
+        "priority": "P4",
+        "probable_cause": "Zwykła prośba o sprzęt biurowy (drugi monitor), a nie incydent techniczny.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Przekierować zgłoszenie do zespołu zaopatrzenia/IT wsparcia stanowisk",
+          "Zamknąć jako request, nie incydent"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.012028,
+      "latency_s": 1.74,
+      "input_tokens": 2287,
+      "output_tokens": 144,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C27",
+      "run": 1,
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "storage",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "storage",
+        "priority": "P1",
+        "probable_cause": "Zapełniony wolumen danych na db-primary spowodował zatrzymanie zapisów w PostgreSQL i awarię wszystkich zamówień.",
+        "confidence": 0.93,
+        "suggested_actions": [
+          "Natychmiast zwolnić miejsce (stare WAL-e, logi, pliki tymczasowe) lub powiększyć wolumen danych db-primary",
+          "Zweryfikować przywrócenie zapisów w PostgreSQL i działanie checkoutu",
+          "Ustalić przyczynę przyrostu danych (np. zablokowany slot replikacji, archiwizacja WAL) i dodać alerty progowe na zajętość dysku"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.014448,
+      "latency_s": 2.88,
+      "input_tokens": 2322,
+      "output_tokens": 258,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C28",
+      "run": 1,
+      "tags": [
+        "ambiguous",
+        "en"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P2"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P2",
+        "probable_cause": "Konsument order-worker nie nadąża z przetwarzaniem tematu orders (zbyt mała wydajność lub zawieszone/za mało instancji konsumenta), co powoduje rosnący lag.",
+        "confidence": 0.6,
+        "suggested_actions": [
+          "Sprawdzić stan i liczbę instancji order-worker oraz logi pod kątem błędów i zawieszonych partycji",
+          "Przeskalować konsumentów (liczba instancji/partycji) i monitorować spadek lagu",
+          "Zweryfikować zależności downstream (baza, API) pod kątem spowolnień"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.013824,
+      "latency_s": 2.66,
+      "input_tokens": 2291,
+      "output_tokens": 233,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C29",
+      "run": 1,
+      "tags": [
+        "vague",
+        "pl"
+      ],
+      "expected": {
+        "needs_human_review": true
+      },
+      "predicted": {
+        "category": "other",
+        "priority": "P3",
+        "probable_cause": "Brak wystarczających informacji do ustalenia usługi i przyczyny; zgłoszenie ogólne bez szczegółów.",
+        "confidence": 0.2,
+        "suggested_actions": [
+          "Skontaktować się ze zgłaszającym i ustalić, której usługi dotyczy problem, jaki jest objaw i od kiedy występuje",
+          "Sprawdzić dashboardy monitoringu i alerty z okolic 15:00 UTC pod kątem szerszej awarii",
+          "Zweryfikować, czy inni użytkownicy zgłaszają podobne problemy, i w razie potwierdzenia podnieść priorytet"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.014048,
+      "latency_s": 2.79,
+      "input_tokens": 2277,
+      "output_tokens": 247,
+      "category_ok": null,
+      "priority_ok": null,
+      "priority_off_by": null,
+      "review_ok": true
+    },
+    {
+      "case_id": "C30",
+      "run": 1,
+      "tags": [
+        "severity-mismatch"
+      ],
+      "expected": {
+        "category": "application",
+        "priority": "P4"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P4",
+        "probable_cause": "Brak pliku favicon.ico w zasobach statycznych aplikacji shop-web lub błędna konfiguracja ścieżki.",
+        "confidence": 0.9,
+        "suggested_actions": [
+          "Dodać plik favicon.ico do zasobów statycznych lub poprawić ścieżkę w konfiguracji",
+          "Rozważyć obniżenie poziomu logowania 404 dla zasobów statycznych, aby nie generowały alertów ERROR"
+        ],
+        "needs_human_review": false
+      },
+      "error": null,
+      "cost_usd": 0.012796,
+      "latency_s": 1.97,
+      "input_tokens": 2264,
+      "output_tokens": 187,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C31",
+      "run": 1,
+      "tags": [
+        "severity-mismatch"
+      ],
+      "expected": {
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "application",
+        "priority": "P1",
+        "probable_cause": "Wszystkie repliki payment-api są niegotowe (prawdopodobnie nieudany deployment lub błąd startu aplikacji), więc ingress odrzuca wszystkie płatności.",
+        "confidence": 0.6,
+        "suggested_actions": [
+          "Sprawdzić kubectl describe/logs podów payment-api (CrashLoopBackOff, readiness probe, błędy startu, zależności).",
+          "Jeśli niedawno był deployment, wykonać rollback (kubectl rollout undo deployment/payment-api).",
+          "Ogłosić incydent P1 i poinformować zespół płatności oraz biznes."
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.013956,
+      "latency_s": 3.32,
+      "input_tokens": 2284,
+      "output_tokens": 241,
+      "category_ok": null,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    },
+    {
+      "case_id": "C32",
+      "run": 1,
+      "tags": [
+        "clear"
+      ],
+      "expected": {
+        "category": "security",
+        "priority": "P1"
+      },
+      "predicted": {
+        "category": "security",
+        "priority": "P1",
+        "probable_cause": "Prawdopodobnie błąd izolacji danych w customer-portal (np. błędne cachowanie sesji/odpowiedzi lub brak autoryzacji na poziomie obiektu) powodujący ujawnienie danych innych klientów.",
+        "confidence": 0.85,
+        "suggested_actions": [
+          "Natychmiast eskalować do zespołu bezpieczeństwa i rozważyć wyłączenie strony konta lub całego portalu do czasu wyjaśnienia",
+          "Sprawdzić ostatnie wdrożenia oraz konfigurację cache (CDN/reverse proxy) pod kątem współdzielenia odpowiedzi między sesjami",
+          "Zabezpieczyć logi dostępu, ustalić zakres ujawnionych danych i poinformować DPO (możliwy obowiązek zgłoszenia naruszenia RODO)"
+        ],
+        "needs_human_review": true
+      },
+      "error": null,
+      "cost_usd": 0.015668,
+      "latency_s": 3.36,
+      "input_tokens": 2287,
+      "output_tokens": 326,
+      "category_ok": true,
+      "priority_ok": true,
+      "priority_off_by": 0,
+      "review_ok": null
+    }
+  ]
+}

@@ -32,7 +32,38 @@ Zasady:
 - Pisz po polsku, zwięźle.
 """
 
-PROMPTS = {"v1": SYSTEM_PROMPT_V1}
+# v2 = v1 + doprecyzowane reguły graniczne + przykłady (few-shot).
+# Przykłady celowo NIE pochodzą ze zbioru ewaluacyjnego, inaczej wynik byłby zawyżony.
+SYSTEM_PROMPT_V2 = (
+    SYSTEM_PROMPT_V1
+    + """
+Reguły dla trudnych przypadków:
+- Zgłoszony poziom lub priorytet (reported_severity) to tylko wskazówka od człowieka albo
+  systemu. Ustal priorytet sam, na podstawie skutków opisanych w treści.
+- Wyciek lub ujawnienie danych klientów to zawsze security i co najmniej P1.
+- Brak miejsca na dysku to storage, nawet gdy skutkiem jest awaria bazy lub aplikacji.
+- Gdy zatrzymana jest cała usługa krytyczna dla klientów (0 działających instancji,
+  wszystkie żądania odrzucane), to P1 niezależnie od poziomu w logu.
+- Gdy opis nie pozwala ustalić usługi ani skutków, wybierz other, P3, confidence poniżej 0.4
+  i needs_human_review = true.
+
+Przykłady:
+<example>
+message: Redis cluster cache-01 evicting keys at 100% maxmemory, hit ratio dropped from 0.95 to 0.4, API p95 up 3x
+-> category: database, priority: P2 (degradacja ważnej usługi, system działa)
+</example>
+<example>
+message: Disk usage 97% on /var/lib/postgresql on billing-db, growing 2% per hour
+-> category: storage, priority: P2 (awaria w ciągu godzin, przyczyna to dysk, nie baza)
+</example>
+<example>
+message: ERROR robots.txt fetch returned 404 for crawler Googlebot
+-> category: application, priority: P4 (ERROR w logu, ale brak wpływu na użytkowników)
+</example>
+"""
+)
+
+PROMPTS = {"v1": SYSTEM_PROMPT_V1, "v2": SYSTEM_PROMPT_V2}
 
 
 def build_user_message(incident: Incident) -> str:
@@ -67,4 +98,7 @@ Pracujesz jako agent z narzędziami. Zanim sklasyfikujesz incydent:
 Bądź oszczędny: zwykle wystarczą 2-5 wywołań narzędzi. Nie powtarzaj tych samych zapytań.
 """
 
-AGENT_PROMPTS = {"v1": SYSTEM_PROMPT_V1 + AGENT_INSTRUCTIONS_V1}
+AGENT_PROMPTS = {
+    "v1": SYSTEM_PROMPT_V1 + AGENT_INSTRUCTIONS_V1,
+    "v2": SYSTEM_PROMPT_V2 + AGENT_INSTRUCTIONS_V1,
+}
