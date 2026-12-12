@@ -17,7 +17,7 @@ output "function_name" {
 output "try_it" {
   description = "Polecenia do przetestowania wdrożenia."
   value       = <<-EOT
-    aws s3 cp ../../data/samples/tickets.csv s3://${aws_s3_bucket.data.bucket}/incoming/tickets.csv
+    aws s3 cp data/samples/tickets.csv s3://${aws_s3_bucket.data.bucket}/incoming/tickets.csv
     aws logs tail /aws/lambda/${local.name} --follow
     aws s3 cp s3://${aws_s3_bucket.data.bucket}/results/tickets.jsonl -
   EOT

@@ -20,8 +20,8 @@ echo "==> 2/4 Logowanie do ECR ($REGISTRY)"
 aws ecr get-login-password --region "$REGION" | "$ENGINE" login --username AWS --password-stdin "$REGISTRY"
 
 echo "==> 3/4 Budowanie i wysyłka obrazu $REPO_URL:$TAG"
-if [[ "$(basename "$ENGINE")" == "podman" ]]; then
-  podman build --platform linux/amd64 --format docker -f Dockerfile.lambda -t "$REPO_URL:$TAG" .
+if "$ENGINE" --version 2>/dev/null | grep -qi podman; then
+  "$ENGINE" build --platform linux/amd64 --format docker -f Dockerfile.lambda -t "$REPO_URL:$TAG" .
 else
   # --provenance=false: Lambda nie przyjmuje list manifestów z atestacjami buildx
   docker build --platform linux/amd64 --provenance=false -f Dockerfile.lambda -t "$REPO_URL:$TAG" .
