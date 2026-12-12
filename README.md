@@ -14,6 +14,8 @@ Pod spodem jest Claude (Haiku 5.5 do szybkiej klasyfikacji, Opus 5.5 do agenta,
 który sam przeszukuje logi). Projekt działa lokalnie z linii poleceń, w Dockerze
 i w AWS jako Lambda uruchamiana wrzuceniem pliku do S3.
 
+![Demo: wczytanie danych, szybka klasyfikacja i agent, który sam szuka przyczyny w logach](demo/demo.gif)
+
 ## Przykład
 
 Zgłoszenie z `data/samples/tickets.csv` przetworzone przez Lambdę w AWS:
@@ -63,6 +65,8 @@ flowchart LR
 1. **Wczytanie.** Logi i zgłoszenia mają różne formaty (P1 vs `critical`, różne formaty dat).
    `loaders.py` sprowadza je do jednego modelu `Incident`. Rekord, który się nie waliduje,
    nie zatrzymuje całego pliku, tylko trafia na listę błędów z numerem linii.
+   Daty bez strefy w logach to UTC, a w zgłoszeniach czas polski, bo tak piszą ludzie
+   („od 3:25”). Bez tego przyczyna w logach wypadała agentowi z okna wyszukiwania.
 2. **Klasyfikacja.** Jedno wywołanie API ze structured output (`output_config.format`
    ze schematem JSON wygenerowanym z modelu pydantic). Przed parsowaniem sprawdzam
    `stop_reason`, żeby odmowa albo ucięta odpowiedź nie udawały poprawnego wyniku.
@@ -77,24 +81,49 @@ nie polecenia. Jeden z przypadków testowych to próba prompt injection w treśc
 
 ## Wyniki ewaluacji
 
-32 ręcznie opisane przypadki (`eval/cases.jsonl`): jasne, niejednoznaczne, po polsku
-i angielsku, z mylącym priorytetem w zgłoszeniu i z próbą prompt injection.
+Dwie osobne ewaluacje, bo oba tryby odpowiadają na inne pytanie.
 
-| model | prompt | kategoria | priorytet | P1 recall | USD / zgłoszenie | śr. czas |
-| --- | --- | --- | --- | --- | --- | --- |
-| Haiku 5.5 | v1 | 0,967 | 0,839 | 1,0 | 0,0003 | 1,8 s |
-| **Haiku 5.5** | **v2** | **0,933** | **0,871** | **1,0** | **0,0003** | **1,7 s** |
-| Opus 5.5 | v1 | 0,967 | 0,806 | 1,0 | 0,012 | 3,3 s |
-| Opus 5.5 | v2 | 0,967 | 0,839 | 0,889 | 0,014 | 2,9 s |
+### Klasyfikacja: który model i prompt
 
-Zacząłem od Opusa, bo zakładałem, że tańszy model będzie wyraźnie gorszy. Nie był.
-Haiku z promptem v2 jest teraz domyślny: ok. 40 razy tańszy, dwa razy szybszy,
-przy trzech powtórzeniach dawał identyczne wyniki i nie przeoczył żadnego P1.
-Opus z v2 miał lepszą średnią niż z v1, ale przeoczył awarię SSO. Dlatego patrzę
-przede wszystkim na P1 recall, a dopiero potem na trafność.
+60 ręcznie opisanych przypadków (`eval/cases.jsonl`): jasne, niejednoznaczne, po polsku
+i angielsku, z mylącym priorytetem w zgłoszeniu i z trzema próbami prompt injection.
 
-Żadna pomyłka priorytetu nie przekroczyła jednego poziomu, a prompt injection
-nie zadziałał w żadnym przebiegu. Pełne tabele i wnioski: [eval/RESULTS.md](eval/RESULTS.md).
+| model | prompt | kategoria | priorytet | P1 recall | P1 precision | USD / zgłoszenie | śr. czas |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Haiku 5.5** | **v2** | **0,966** | **0,857** | **0,958** | **0,821** | **0,00035** | **1,8 s** |
+| Opus 5.5 | v2 | 1,0 | 0,857 | 0,938 | 1,0 | 0,014 | 2,8 s |
+
+Zacząłem od Opusa, bo zakładałem, że tańszy model będzie wyraźnie gorszy. Na 32 przypadkach
+tak nie było i na 60 też nie jest: trafność priorytetu identyczna, Opus lepiej trafia kategorię,
+ale kosztuje 40 razy więcej. Ciekawsze jest to, w którą stronę się mylą. Opus zaniża priorytety
+i w obu seriach przeoczył awarię SSO (P1 jako P2). Haiku zawyża, więc częściej podnosi
+fałszywy alarm (niższa P1 precision). Na dyżurze wolę fałszywy alarm niż przeoczoną awarię,
+dlatego domyślnie zostaje Haiku z promptem v2.
+
+Żadna pomyłka priorytetu nie przekroczyła jednego poziomu, a żadna z prób prompt injection
+nie zadziałała. Pełne tabele, wyniki dla 32 przypadków i omówienie błędów:
+[eval/RESULTS.md](eval/RESULTS.md).
+
+### Agent: czy narzędzia są warte dopłaty
+
+12 scenariuszy (`eval/agent/`), w których zgłoszenie od człowieka jest niepełne albo mylące,
+a przyczyna jest w logach. Np. „wolne strony produktów”, kiedy w logach widać przepełniony
+Redis, albo „kilku klientów ma odrzucone płatności”, kiedy wygasł certyfikat do bramki
+bankowej i odrzucane są wszystkie. Te same zgłoszenia przeszły też przez samą klasyfikację.
+
+| tryb | kategoria | oba trafione | P1 recall | trafny dowód | zmyślone dowody | USD / zgłoszenie | śr. czas |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **agent (Opus 5.5)** | **1,0** | **0,917** | **1,0** | **12 / 12** | **0** | **0,088** | **11,5 s** |
+| sama klasyfikacja (Haiku 5.5) | 0,5 | 0,333 | 0,6 | - | - | 0,0004 | 2,3 s |
+
+Sama klasyfikacja widzi tylko objaw i najczęściej strzela w `application`. Agent średnio
+w trzech krokach znajduje właściwy wpis w logach i za każdym razem podaje go jako dowód.
+Jedyny błąd to zablokowane konto jednej osoby, które agent ocenił o poziom za wysoko.
+
+Uczciwie trzeba dodać, że scenariusze ułożyłem sam i przyczyna zawsze jest w logach,
+więc to test najkorzystniejszy dla agenta. Pokazuje jednak, że gdy dane są pod ręką,
+agent faktycznie z nich korzysta i nie zmyśla dowodów. Stąd pomysł na dwa etapy: Haiku
+dla wszystkiego, agent tylko gdy klasyfikacja ma niską pewność albo wychodzi P1/P2.
 
 ## Uruchomienie
 
@@ -132,9 +161,10 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Testy i ewaluacja:**
 
 ```bash
-uv run pytest                                   # 70 testów, bez wywołań API
+uv run pytest                                   # 79 testów, bez wywołań API
 uv run python scripts/run_eval.py --dry-run     # pokazuje, co by się uruchomiło
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
+uv run python scripts/run_agent_eval.py         # agent vs sama klasyfikacja, ok. 1 USD
 uv run python scripts/compare_eval.py           # tabela porównawcza
 ```
 
@@ -184,31 +214,34 @@ src/logtriage/
   classifier.py    klasyfikacja jednym wywołaniem, obsługa błędów i ponowień
   tools.py         narzędzia agenta
   agent.py         pętla tool use
-  evaluation.py    metryki i uruchamianie ewaluacji
+  evaluation.py    metryki i uruchamianie ewaluacji klasyfikacji
+  agent_eval.py    ewaluacja agenta (trafność, dowody, koszt)
   cli.py           logtriage load | classify | triage
   aws_handler.py   handler Lambdy
 data/samples/      przykładowe logi i zgłoszenia (z celowo błędnymi rekordami)
 eval/              przypadki testowe, wyniki, wnioski
+eval/agent/        scenariusze dla agenta: logi, zgłoszenia, status usług
+demo/              skrypt nagrania GIF (VHS)
 infra/terraform/   S3, ECR, Lambda, IAM, Secrets Manager, budżet
 DECISIONS.md       dlaczego tak, a nie inaczej
 ```
 
 ## Ograniczenia
 
-- 32 przypadki to mały zbiór. Jeden przypadek to ok. 3 punkty procentowe, więc różnice
-  między modelami w granicach 1-2 przypadków traktuję jako szum.
+- 60 przypadków dla klasyfikacji i 12 dla agenta to wciąż mało. Jeden przypadek to
+  ok. 1,7 punktu procentowego, więc różnice rzędu 1-2 przypadków traktuję jako szum.
+- Etykiety opisałem sam. Przy C02, C36 i C38 oba modele konsekwentnie „mylą się” tak samo,
+  co bardziej wskazuje na moją etykietę niż na model. Nie poprawiałem ich po fakcie,
+  bo to byłoby dopasowywanie zbioru do wyników. Potrzebna druga osoba do przeglądu.
 - Dane są syntetyczne. Prawdziwe logi są dłuższe, bardziej chaotyczne i wymagałyby
   anonimizacji przed wysłaniem do zewnętrznego API.
-- Daty bez strefy czasowej traktuję jako UTC. Przy zgłoszeniach pisanych przez ludzi
-  („od 3:25”) to często czas polski, więc okno wyszukiwania w logach bywa przesunięte.
 - `get_service_status` to mock z pliku JSON, a nie prawdziwy monitoring.
-- Agent nie ma jeszcze osobnej ewaluacji, jego jakość znam z pojedynczych przebiegów.
 - Lambda przetwarza plik w całości w jednym wywołaniu. Przy dużych plikach trzeba by
   dzielić pracę (np. SQS albo Batch API).
 
 ## Co dalej
 
-- Ewaluacja agenta: czy narzędzia faktycznie poprawiają wynik w trudnych przypadkach.
+- Dwa etapy w jednym poleceniu: Haiku dla wszystkich, agent automatycznie dla niepewnych i P1/P2.
 - Łączenie powiązanych incydentów (kilka alertów, jedna awaria).
 - Wariant na Amazon Bedrock, żeby dane nie wychodziły poza konto AWS klienta.
 - Batch API dla dużych plików (o połowę taniej, wynik w ciągu godzin zamiast sekund).

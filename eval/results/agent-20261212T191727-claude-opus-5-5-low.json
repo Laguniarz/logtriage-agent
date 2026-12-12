@@ -1,0 +1,689 @@
+{
+  "config": {
+    "agent_model": "claude-opus-5-5",
+    "baseline_model": "claude-haiku-5-5",
+    "effort": "low",
+    "prompt_version": "v2",
+    "max_steps": 8,
+    "n_cases": 12
+  },
+  "summary": {
+    "agent": {
+      "cases": 12,
+      "errors": 0,
+      "category_acc": 1.0,
+      "priority_acc": 0.917,
+      "both_acc": 0.917,
+      "priority_within_1": 1.0,
+      "p1_recall": 1.0,
+      "evidence_hit_rate": 1.0,
+      "hallucinated_evidence": 0,
+      "avg_steps": 3.17,
+      "avg_tool_calls": 3.33,
+      "cost_total_usd": 1.052,
+      "cost_per_case_usd": 0.08767,
+      "latency_avg_s": 11.51
+    },
+    "classify": {
+      "cases": 12,
+      "errors": 0,
+      "category_acc": 0.5,
+      "priority_acc": 0.583,
+      "both_acc": 0.333,
+      "priority_within_1": 1.0,
+      "p1_recall": 0.6,
+      "evidence_hit_rate": null,
+      "hallucinated_evidence": 0,
+      "avg_steps": 1,
+      "avg_tool_calls": 0,
+      "cost_total_usd": 0.0045,
+      "cost_per_case_usd": 0.00038,
+      "latency_avg_s": 2.3
+    }
+  },
+  "outcomes": {
+    "agent": [
+      {
+        "case_id": "T-A1",
+        "mode": "agent",
+        "expected": {
+          "category": "storage",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "storage",
+          "priority": "P1",
+          "confidence": 0.92,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A1-1",
+          "A1-2",
+          "A1-3"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08332,
+        "latency_s": 12.41
+      },
+      {
+        "case_id": "T-A2",
+        "mode": "agent",
+        "expected": {
+          "category": "database",
+          "priority": "P2"
+        },
+        "predicted": {
+          "category": "database",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A2-1",
+          "A2-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 4,
+        "tool_calls": 5,
+        "cost_usd": 0.105236,
+        "latency_s": 12.29
+      },
+      {
+        "case_id": "T-A3",
+        "mode": "agent",
+        "expected": {
+          "category": "access",
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.88,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [
+          "A3-1",
+          "A3-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08014,
+        "latency_s": 10.54
+      },
+      {
+        "case_id": "T-A4",
+        "mode": "agent",
+        "expected": {
+          "category": "application",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.92,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A4-1",
+          "A4-2",
+          "A4-3"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.084984,
+        "latency_s": 13.31
+      },
+      {
+        "case_id": "T-A5",
+        "mode": "agent",
+        "expected": {
+          "category": "network",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A5-1",
+          "A5-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.080712,
+        "latency_s": 11.78
+      },
+      {
+        "case_id": "T-A6",
+        "mode": "agent",
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.88,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A6-1",
+          "A6-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.081336,
+        "latency_s": 10.95
+      },
+      {
+        "case_id": "T-A7",
+        "mode": "agent",
+        "expected": {
+          "category": "certificate",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "certificate",
+          "priority": "P1",
+          "confidence": 0.93,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A7-1",
+          "A7-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.08482,
+        "latency_s": 11.13
+      },
+      {
+        "case_id": "T-A8",
+        "mode": "agent",
+        "expected": {
+          "category": "security",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P1",
+          "confidence": 0.92,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A8-1",
+          "A8-2",
+          "T-A8"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.089652,
+        "latency_s": 11.19
+      },
+      {
+        "case_id": "T-A9",
+        "mode": "agent",
+        "expected": {
+          "category": "other",
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.8,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A9-1"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.076444,
+        "latency_s": 8.4
+      },
+      {
+        "case_id": "T-A10",
+        "mode": "agent",
+        "expected": {
+          "category": "application",
+          "priority": "P2"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A10-1",
+          "A10-2",
+          "A10-3"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 4,
+        "tool_calls": 5,
+        "cost_usd": 0.111124,
+        "latency_s": 14.44
+      },
+      {
+        "case_id": "T-A11",
+        "mode": "agent",
+        "expected": {
+          "category": "security",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P1",
+          "confidence": 0.85,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A11-1",
+          "T-A11"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.086024,
+        "latency_s": 11.26
+      },
+      {
+        "case_id": "T-A12",
+        "mode": "agent",
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.85,
+          "needs_human_review": false
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [
+          "A12-1",
+          "A12-2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.088236,
+        "latency_s": 10.44
+      }
+    ],
+    "classify": [
+      {
+        "case_id": "T-A1",
+        "mode": "classify",
+        "expected": {
+          "category": "storage",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P1",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00035970000000000007,
+        "latency_s": 2.04
+      },
+      {
+        "case_id": "T-A2",
+        "mode": "classify",
+        "expected": {
+          "category": "database",
+          "priority": "P2"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003615,
+        "latency_s": 2.15
+      },
+      {
+        "case_id": "T-A3",
+        "mode": "classify",
+        "expected": {
+          "category": "access",
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00035339999999999997,
+        "latency_s": 1.95
+      },
+      {
+        "case_id": "T-A4",
+        "mode": "classify",
+        "expected": {
+          "category": "application",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00047020000000000005,
+        "latency_s": 3.38
+      },
+      {
+        "case_id": "T-A5",
+        "mode": "classify",
+        "expected": {
+          "category": "network",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00034260000000000003,
+        "latency_s": 1.94
+      },
+      {
+        "case_id": "T-A6",
+        "mode": "classify",
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P3",
+          "confidence": 0.35,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00033089999999999997,
+        "latency_s": 1.84
+      },
+      {
+        "case_id": "T-A7",
+        "mode": "classify",
+        "expected": {
+          "category": "certificate",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "application",
+          "priority": "P2",
+          "confidence": 0.4,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.000331,
+        "latency_s": 1.84
+      },
+      {
+        "case_id": "T-A8",
+        "mode": "classify",
+        "expected": {
+          "category": "security",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P1",
+          "confidence": 0.75,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0004923999999999999,
+        "latency_s": 3.38
+      },
+      {
+        "case_id": "T-A9",
+        "mode": "classify",
+        "expected": {
+          "category": "other",
+          "priority": "P4"
+        },
+        "predicted": {
+          "category": "other",
+          "priority": "P4",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00032889999999999997,
+        "latency_s": 1.84
+      },
+      {
+        "case_id": "T-A10",
+        "mode": "classify",
+        "expected": {
+          "category": "application",
+          "priority": "P2"
+        },
+        "predicted": {
+          "category": "network",
+          "priority": "P3",
+          "confidence": 0.4,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": false,
+        "priority_off_by": 1,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003449,
+        "latency_s": 2.05
+      },
+      {
+        "case_id": "T-A11",
+        "mode": "classify",
+        "expected": {
+          "category": "security",
+          "priority": "P1"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P1",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0004923,
+        "latency_s": 3.59
+      },
+      {
+        "case_id": "T-A12",
+        "mode": "classify",
+        "expected": {
+          "category": "access",
+          "priority": "P3"
+        },
+        "predicted": {
+          "category": "storage",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": true,
+        "priority_off_by": 0,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003101,
+        "latency_s": 1.6
+      }
+    ]
+  }
+}

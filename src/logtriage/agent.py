@@ -32,6 +32,12 @@ REPORT_SCHEMA = transform_schema(TriageReport)
 DEFAULT_MAX_STEPS = 8
 
 
+def _short(data: dict[str, Any], limit: int = 110) -> str:
+    """Argumenty narzędzia do logu: pełne są w runs/*.json, tu tylko początek."""
+    text = json.dumps(data, ensure_ascii=False)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 class AgentError(ClassificationError):
     """Agent nie doszedł do poprawnego raportu."""
 
@@ -130,7 +136,7 @@ class TriageAgent:
                         "krok %d: %s(%s)%s",
                         number,
                         block.name,
-                        json.dumps(block.input, ensure_ascii=False),
+                        _short(block.input),
                         " -> BŁĄD" if is_error else "",
                     )
                     results.append(
