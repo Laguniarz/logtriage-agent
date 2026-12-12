@@ -117,21 +117,33 @@ reguła mniej mu pomaga. Pełne tabele, wyniki dla 32 przypadków i omówienie b
 12 scenariuszy (`eval/agent/`), w których zgłoszenie od człowieka jest niepełne albo mylące,
 a przyczyna jest w logach. Np. „wolne strony produktów”, kiedy w logach widać przepełniony
 Redis, albo „kilku klientów ma odrzucone płatności”, kiedy wygasł certyfikat do bramki
-bankowej i odrzucane są wszystkie. Te same zgłoszenia przeszły też przez samą klasyfikację.
+bankowej i odrzucane są wszystkie.
 
-| tryb | kategoria | oba trafione | P1 recall | trafny dowód | zmyślone dowody | USD / zgłoszenie | śr. czas |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **agent (Opus 5.5)** | **1,0** | **0,917** | **1,0** | **12 / 12** | **0** | **0,088** | **11,5 s** |
-| sama klasyfikacja (Haiku 5.5) | 0,5 | 0,333 | 0,6 | - | - | 0,0004 | 2,3 s |
+Żeby oddzielić wpływ narzędzi od wpływu mocniejszego modelu, każde zgłoszenie przeszło przez
+cztery warianty: agent i sama klasyfikacja, każdy na Opusie i na Haiku, po 3 przebiegi
+(razem 144 wywołania, 3,77 USD).
 
-Sama klasyfikacja widzi tylko objaw i najczęściej strzela w `application`. Agent średnio
-w trzech krokach znajduje właściwy wpis w logach i za każdym razem podaje go jako dowód.
-Jedyny błąd to zablokowane konto jednej osoby, które agent ocenił o poziom za wysoko.
+| wariant | kategoria | oba trafione | oba, min-max z przebiegów | P1 recall | trafny dowód | zmyślone dowody | USD / zgłoszenie | śr. czas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1,0** | **0,889** | **0,833-0,917** | **1,0** | **36 / 36** | **0** | **0,088** | **11,4 s** |
+| agent, Haiku 5.5 | 0,833 | 0,75 | 0,75-0,75 | 1,0 | 31 / 36 | 0 | 0,0019 | 7,0 s |
+| sama klasyfikacja, Opus 5.5 | 0,5 | 0,25 | 0,25-0,25 | 0,8 | - | - | 0,014 | 2,8 s |
+| sama klasyfikacja, Haiku 5.5 | 0,5 | 0,25 | 0,25-0,25 | 0,4 | - | - | 0,0004 | 1,9 s |
+
+Różnicę robią narzędzia, a nie model. Na tym samym Opusie sama klasyfikacja trafia oba pola
+w 25% przypadków, a agent w 89%. Sam mocniejszy model nie pomaga: klasyfikacja na Opusie
+i na Haiku ma tę samą trafność kategorii (0,5), bo obie widzą tylko objaw i najczęściej
+strzelają w `application`. Żaden z agentów ani razu nie powołał się na nieistniejący rekord.
+
+Ciekawy jest agent na Haiku: 46 razy tańszy od agenta na Opusie i wciąż trzy razy lepszy
+od samej klasyfikacji. Jego pomyłki dużo mówią. W T-A12 przyczyna wydarzyła się kilka godzin
+przed zgłoszeniem. Opus poszerzył okno wyszukiwania i ją znalazł, Haiku został przy domyślnych
+30 minutach i we wszystkich 3 przebiegach zgadywał `storage`. Oba agenty za każdym razem
+oceniają T-A3 (jedno zablokowane konto, pilny ton) jako P3 zamiast P4.
 
 Uczciwie trzeba dodać, że scenariusze ułożyłem sam i przyczyna zawsze jest w logach,
-więc to test najkorzystniejszy dla agenta. Pokazuje jednak, że gdy dane są pod ręką,
-agent faktycznie z nich korzysta i nie zmyśla dowodów. Stąd pomysł na dwa etapy: Haiku
-dla wszystkiego, agent tylko gdy klasyfikacja ma niską pewność albo wychodzi P1/P2.
+więc to test najkorzystniejszy dla agenta. Stąd pomysł na dwa etapy: klasyfikacja na Haiku
+dla wszystkiego, agent na Opusie tylko gdy klasyfikacja ma niską pewność albo wychodzi P1/P2.
 
 ## Uruchomienie
 
@@ -263,6 +275,7 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 
 - Dwa etapy w jednym poleceniu: Haiku dla wszystkich, agent automatycznie dla niepewnych i P1/P2.
 - Łączenie powiązanych incydentów (kilka alertów, jedna awaria).
+- Agent na Haiku jako środkowy poziom dla P2/P3, sprawdzony na większej liczbie scenariuszy z zaszumionymi logami.
 - Wariant na Amazon Bedrock, żeby dane nie wychodziły poza konto AWS klienta.
 - Batch API dla dużych plików (o połowę taniej, wynik w ciągu godzin zamiast sekund).
 

@@ -119,22 +119,34 @@ so the same rule helps it less. Full tables, the 32-case results and an error an
 12 scenarios (`eval/agent/`) where the human ticket is incomplete or misleading and the root
 cause is in the logs. For example "product pages are slow" when the logs show Redis out of
 memory, or "a few customers have card payments declined" when the client certificate for the
-bank gateway has expired and every payment is declined. The same tickets were also run
-through classification alone.
+bank gateway has expired and every payment is declined.
 
-| mode | category | both correct | P1 recall | correct evidence | made-up evidence | USD / ticket | avg time |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **agent (Opus 5.5)** | **1.0** | **0.917** | **1.0** | **12 / 12** | **0** | **0.088** | **11.5 s** |
-| classification only (Haiku 5.5) | 0.5 | 0.333 | 0.6 | - | - | 0.0004 | 2.3 s |
+To separate the effect of the tools from the effect of a stronger model, every ticket went
+through four setups: the agent and classification alone, each on Opus and on Haiku,
+3 runs each (144 calls in total, $3.77).
 
-Classification alone only sees the symptom and usually picks `application`. In about three
-steps on average, the agent finds the right log entry and cites it as evidence every time.
-Its only miss was a single locked user account, rated one level too high.
+| setup | category | both correct | both, min-max over runs | P1 recall | correct evidence | made-up evidence | USD / ticket | avg time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1.0** | **0.889** | **0.833-0.917** | **1.0** | **36 / 36** | **0** | **0.088** | **11.4 s** |
+| agent, Haiku 5.5 | 0.833 | 0.75 | 0.75-0.75 | 1.0 | 31 / 36 | 0 | 0.0019 | 7.0 s |
+| classification only, Opus 5.5 | 0.5 | 0.25 | 0.25-0.25 | 0.8 | - | - | 0.014 | 2.8 s |
+| classification only, Haiku 5.5 | 0.5 | 0.25 | 0.25-0.25 | 0.4 | - | - | 0.0004 | 1.9 s |
+
+The tools are what makes the difference, not the model. On the same Opus, classification
+alone gets both fields right in 25% of cases and the agent in 89%. A stronger model alone
+does not help: classification on Opus and on Haiku gets the same 0.5 for category, because
+both see only the symptom and usually pick `application`. Neither agent ever cited a record
+that does not exist.
+
+The Haiku agent is interesting on its own: 46 times cheaper than the Opus agent and still three
+times better than classification. Its misses are telling. In T-A12 the cause happened hours
+before the ticket. Opus widened the search window and found it, Haiku stayed with the
+default 30 minutes and guessed `storage` in all 3 runs. Both agents rate T-A3 (one locked
+account, urgent tone) as P3 instead of P4 every time.
 
 To be fair, I wrote the scenarios myself and the cause is always in the logs, so this is the
-best case for the agent. It still shows that when the data is there, the agent actually uses it
-and does not invent evidence. Hence the idea of two stages: Haiku for everything, and the agent
-only when classification has low confidence or comes out as P1/P2.
+best case for an agent. Hence the idea of two stages: Haiku classification for everything,
+and the Opus agent only when classification has low confidence or comes out as P1/P2.
 
 ## Running it
 
@@ -266,6 +278,7 @@ DECISIONS.md       why things are the way they are (in Polish)
 
 - Both stages in one command: Haiku for everything, the agent automatically for uncertain and P1/P2 cases.
 - Grouping related incidents (several alerts, one outage).
+- The Haiku agent as a middle tier for P2/P3 tickets, measured on more scenarios with noisy logs.
 - An Amazon Bedrock variant, so data never leaves the customer's AWS account.
 - Batch API for large files (half the price, results within hours instead of seconds).
 

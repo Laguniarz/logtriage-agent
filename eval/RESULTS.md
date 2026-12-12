@@ -39,12 +39,14 @@ answer below 0.7 confidence is escalated to the agent.
 
 ## Agent vs classification only (eval/agent/)
 
-Latest run: agent-20261212T191727-claude-opus-5-5-low.json
+Latest run: agent-20261212T201212-low.json
 
-| configuration | errors | category | priority | both | both (min-max) | P1 recall | right evidence | made-up evidence | avg steps | USD/case | avg time [s] |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| agent/claude-opus-5-5 | 0 | 1.0 | 0.917 | 0.917 |  | 1.0 | 1.0 | 0 | 3.17 | 0.08767 | 11.51 |
-| classify/claude-haiku-5-5 | 0 | 0.5 | 0.583 | 0.333 |  | 0.6 |  | 0 | 1.0 | 0.00038 | 2.3 |
+| configuration | runs | errors | category | priority | both | both (min-max) | P1 recall | right evidence | made-up evidence | consistency | avg steps | USD/case | avg time [s] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| agent/claude-opus-5-5 | 3 | 0 | 1.0 | 0.889 | 0.889 | 0.833-0.917 | 1.0 | 1.0 | 0 | 0.917 | 3.17 | 0.088 | 11.37 |
+| agent/claude-haiku-5-5 | 3 | 0 | 0.833 | 0.917 | 0.75 | 0.75-0.75 | 1.0 | 0.861 | 0 | 0.833 | 2.67 | 0.00192 | 6.98 |
+| classify/claude-opus-5-5 | 3 | 0 | 0.5 | 0.667 | 0.25 | 0.25-0.25 | 0.8 |  | 0 | 1.0 | 1.0 | 0.01442 | 2.83 |
+| classify/claude-haiku-5-5 | 3 | 0 | 0.5 | 0.5 | 0.25 | 0.25-0.25 | 0.4 |  | 0 | 1.0 | 1.0 | 0.00037 | 1.88 |
 
 ## Conclusions
 
@@ -83,15 +85,28 @@ much gain. The threshold is a cheap, measurable rule for when to call the agent.
 
 ### Agent (12 scenarios)
 
-Here the difference is clear. Classification alone gets the category right in half the
-cases, because it sees only the symptom and usually picks `application`. The agent got all
-12 categories and 11 of 12 priorities, cited a correct log entry as evidence every time and
-never cited a record that does not exist. It needs three steps on average, about $0.09 and
-11.5 s. The only miss is T-A3, a single locked account: P3 instead of P4, probably because
-of the urgent tone of the ticket.
+The first agent run compared the Opus agent with Haiku classification, so it mixed two
+effects: tools and a stronger model. This time every scenario went through four setups
+(agent and classification alone, each on Opus and Haiku), 3 runs each.
+
+The tools are what matters. With the same model, classification alone gets both fields
+right in 25% of cases on Opus and on Haiku alike. The Opus agent gets 89%, the Haiku agent
+75%. Classification alone mostly picks `application`, because it only sees the symptom.
+Opus is not useless there, it catches more P1s (0.8 against 0.4), but it still cannot know
+that "checkout is broken" is really a full database disk.
+
+The Opus agent got every category right in all 3 runs and cited a correct log entry in
+36 of 36 runs. Its misses: T-A3, a single locked account, is P3 instead of P4 every time,
+probably because of the urgent tone, and T-A10 came out as P1 instead of P2 once.
+It needs three steps on average, $0.088 and 11.4 s.
+
+The Haiku agent costs $0.0019 per ticket, 46 times less. It misses T-A12 in every run:
+the cause happened hours before the ticket, Opus widened the search window and found it,
+Haiku kept the default 30 minutes and guessed `storage`. In 2 of 3 runs it also missed the
+full disk in T-A1. Neither agent cited a record that does not exist in any of 72 runs.
 
 I wrote these scenarios myself and the cause is always in the logs. That is the best
-possible case for the agent. I don't know yet how it behaves when the logs have nothing
+possible case for an agent. I don't know yet how it behaves when the logs have nothing
 useful or a lot of noise.
 
 ### Decision
@@ -99,7 +114,8 @@ useful or a lot of noise.
 Classification: Claude Haiku 5.5 with prompt v2. Same priority accuracy as Opus, 40 times
 cheaper, and its mistakes go the safer way.
 
-Agent: stays on Opus, but not for everything. A two-stage setup makes the most sense to me:
+Agent: stays on Opus, but not for everything. The Haiku agent is a candidate for a middle
+tier, but 12 scenarios are not enough to trust it with P1. A two-stage setup makes the most sense to me:
 Haiku for every ticket, the agent only when the classification has low confidence or comes
 out as P1/P2. If 20% of tickets went to the agent, the average cost would be about $0.018
 per ticket, and the hardest cases would get an analysis grounded in the logs.
