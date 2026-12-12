@@ -225,3 +225,10 @@ __marimo__/
 # wyniki uruchomień agenta
 runs/
 reports/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log

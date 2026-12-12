@@ -51,3 +51,16 @@ jobs:
           docker run --rm logtriage:ci --version
           # kod 1 jest oczekiwany: przykładowe dane mają celowo błędne rekordy
           docker run --rm logtriage:ci load data/samples/tickets.csv || test $? -eq 1
+
+  terraform:
+    name: Terraform fmt i validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
