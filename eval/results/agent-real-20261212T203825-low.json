@@ -1,0 +1,926 @@
+{
+  "config": {
+    "dataset": "eval/agent-real",
+    "configs": [
+      "agent/claude-opus-5-5",
+      "agent/claude-haiku-5-5",
+      "classify/claude-opus-5-5",
+      "classify/claude-haiku-5-5"
+    ],
+    "effort": "low",
+    "prompt_version": "v2",
+    "repeats": 3,
+    "max_steps": 8,
+    "n_cases": 2
+  },
+  "summary": {
+    "agent/claude-opus-5-5": {
+      "cases": 2,
+      "runs": 3,
+      "calls": 6,
+      "errors": 0,
+      "category_acc": 1.0,
+      "priority_acc": null,
+      "both_acc": 1.0,
+      "p1_recall": null,
+      "review_acc": 1.0,
+      "priority_within_1": 0.0,
+      "evidence_hit_rate": 1.0,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 1.0,
+      "avg_steps": 3.5,
+      "avg_tool_calls": 3.5,
+      "cost_total_usd": 0.7585,
+      "cost_per_case_usd": 0.12642,
+      "latency_avg_s": 15.66,
+      "spread": {
+        "category_acc": [
+          1.0,
+          1.0
+        ],
+        "both_acc": [
+          1.0,
+          1.0
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "agent/claude-haiku-5-5": {
+      "cases": 2,
+      "runs": 3,
+      "calls": 6,
+      "errors": 0,
+      "category_acc": 0.667,
+      "priority_acc": null,
+      "both_acc": 0.667,
+      "p1_recall": null,
+      "review_acc": 1.0,
+      "priority_within_1": 0.0,
+      "evidence_hit_rate": 1.0,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 0.0,
+      "avg_steps": 3,
+      "avg_tool_calls": 3,
+      "cost_total_usd": 0.0173,
+      "cost_per_case_usd": 0.00288,
+      "latency_avg_s": 9.81,
+      "spread": {
+        "category_acc": [
+          0.0,
+          1.0
+        ],
+        "both_acc": [
+          0.0,
+          1.0
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "classify/claude-opus-5-5": {
+      "cases": 2,
+      "runs": 3,
+      "calls": 6,
+      "errors": 0,
+      "category_acc": 1.0,
+      "priority_acc": null,
+      "both_acc": 1.0,
+      "p1_recall": null,
+      "review_acc": 1.0,
+      "priority_within_1": 0.0,
+      "evidence_hit_rate": null,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 1.0,
+      "avg_steps": 1,
+      "avg_tool_calls": 0,
+      "cost_total_usd": 0.093,
+      "cost_per_case_usd": 0.01551,
+      "latency_avg_s": 4.21,
+      "spread": {
+        "category_acc": [
+          1.0,
+          1.0
+        ],
+        "both_acc": [
+          1.0,
+          1.0
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "classify/claude-haiku-5-5": {
+      "cases": 2,
+      "runs": 3,
+      "calls": 6,
+      "errors": 0,
+      "category_acc": 1.0,
+      "priority_acc": null,
+      "both_acc": 1.0,
+      "p1_recall": null,
+      "review_acc": 1.0,
+      "priority_within_1": 0.0,
+      "evidence_hit_rate": null,
+      "hallucinated_evidence": 0,
+      "distractor_evidence": 0,
+      "consistency": 1.0,
+      "avg_steps": 1,
+      "avg_tool_calls": 0,
+      "cost_total_usd": 0.0026,
+      "cost_per_case_usd": 0.00044,
+      "latency_avg_s": 2.8,
+      "spread": {
+        "category_acc": [
+          1.0,
+          1.0
+        ],
+        "both_acc": [
+          1.0,
+          1.0
+        ],
+        "review_acc": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "outcomes": {
+    "agent/claude-opus-5-5": [
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1990",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1966",
+          "OpenSSH_2k-1954"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.109884,
+        "latency_s": 15.01
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-951",
+          "OpenSSH_2k-945"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.10518,
+        "latency_s": 13.86
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1990",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1966",
+          "OpenSSH_2k-1954"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.10756,
+        "latency_s": 12.73
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-964",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-951",
+          "OpenSSH_2k-990"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.126472,
+        "latency_s": 17.17
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1966",
+          "OpenSSH_2k-1954",
+          "OpenSSH_2k-956"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.146936,
+        "latency_s": 16.97
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-964",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-910",
+          "OpenSSH_2k-954"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.162508,
+        "latency_s": 18.19
+      }
+    ],
+    "agent/claude-haiku-5-5": [
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P3",
+          "confidence": 0.75,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": false,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1990",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1976",
+          "OpenSSH_2k-1966",
+          "OpenSSH_2k-1954"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.002628,
+        "latency_s": 8.35
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "access",
+          "priority": "P2",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-516",
+          "OpenSSH_2k-510",
+          "OpenSSH_2k-458",
+          "T-R2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.0029363,
+        "latency_s": 11.36
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P2",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1990",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1976",
+          "OpenSSH_2k-1966"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.0025721999999999997,
+        "latency_s": 7.52
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P2",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "T-R2",
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-516"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 2,
+        "tool_calls": 2,
+        "cost_usd": 0.0019018,
+        "latency_s": 8.41
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.75,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-1869",
+          "OpenSSH_2k-2000",
+          "OpenSSH_2k-1997",
+          "OpenSSH_2k-1990",
+          "OpenSSH_2k-1985",
+          "OpenSSH_2k-1987",
+          "OpenSSH_2k-1976",
+          "OpenSSH_2k-1966"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 4,
+        "tool_calls": 4,
+        "cost_usd": 0.0040986,
+        "latency_s": 11.83
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "agent",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [
+          "OpenSSH_2k-956",
+          "OpenSSH_2k-957",
+          "OpenSSH_2k-965",
+          "OpenSSH_2k-516",
+          "OpenSSH_2k-426",
+          "T-R2"
+        ],
+        "evidence_hit": true,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 3,
+        "tool_calls": 3,
+        "cost_usd": 0.0031566,
+        "latency_s": 11.39
+      }
+    ],
+    "classify/claude-opus-5-5": [
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.7,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015164,
+        "latency_s": 4.74
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.01598,
+        "latency_s": 4.21
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.75,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.014644,
+        "latency_s": 4.24
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0159,
+        "latency_s": 4.02
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.7,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.015064,
+        "latency_s": 4.25
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-opus-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.01628,
+        "latency_s": 3.83
+      }
+    ],
+    "classify/claude-haiku-5-5": [
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P2",
+          "confidence": 0.7,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003646,
+        "latency_s": 2.11
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 1,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.6,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.000477,
+        "latency_s": 3.39
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P2",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.00036960000000000004,
+        "latency_s": 2.17
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 2,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.5,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.000538,
+        "latency_s": 3.65
+      },
+      {
+        "case_id": "T-R1",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "category": "security"
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P2",
+          "confidence": 0.8,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": true,
+        "priority_ok": null,
+        "review_ok": null,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.0003771,
+        "latency_s": 2.21
+      },
+      {
+        "case_id": "T-R2",
+        "mode": "classify",
+        "model": "claude-haiku-5-5",
+        "run": 3,
+        "expected": {
+          "needs_human_review": true
+        },
+        "predicted": {
+          "category": "security",
+          "priority": "P3",
+          "confidence": 0.55,
+          "needs_human_review": true
+        },
+        "error": null,
+        "category_ok": null,
+        "priority_ok": null,
+        "review_ok": true,
+        "priority_off_by": null,
+        "evidence_ids": [],
+        "evidence_hit": null,
+        "unknown_evidence": [],
+        "distractors_cited": [],
+        "steps": 1,
+        "tool_calls": 0,
+        "cost_usd": 0.000494,
+        "latency_s": 3.3
+      }
+    ]
+  }
+}

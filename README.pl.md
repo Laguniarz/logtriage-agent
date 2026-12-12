@@ -25,9 +25,11 @@ i w AWS jako Lambda uruchamiana wrzuceniem pliku do S3.
   Haiku. Agent na Opusie trafia 89% i podaje właściwy wpis z logów w 36 z 36 przebiegów.
 - **Mówi, kiedy nie wie.** Na 6 trudnych scenariuszach, gdzie przyczyny brak albo jest
   ukryta wśród fałszywych tropów, agent znalazł prawdziwą przyczynę w 9 z 9 przebiegów,
-  a tam, gdzie logi nic nie pokazywały, w 6 z 6 poprosił o człowieka. W 108 przebiegach
+  a tam, gdzie logi nic nie pokazywały, w 6 z 6 poprosił o człowieka. W 120 przebiegach
   agenta ani razu nie powołał się na nieistniejący rekord.
-<!-- REAL -->
+- **Sprawdzony też na prawdziwym logu serwera.** Na 2000 linii prawdziwego logu SSH z Loghub
+  agent w każdym przebiegu wskazał źródło ataku brute force i jedyne udane logowanie,
+  a pytanie „czy to włamanie?” zostawił człowiekowi do potwierdzenia, zamiast je ogłaszać.
 - **Tanio tam, gdzie się da.** Haiku klasyfikuje zgłoszenie za 0,0004 USD z tą samą trafnością
   priorytetu co Opus na 60 opisanych przypadkach. Reguła eskalacji wybrana na podstawie
   zapisanych wyników wysyła do agenta tylko niepewne zgłoszenia i P1, a żaden prawdziwy P1
@@ -208,6 +210,29 @@ Na agencie z Haiku tańsza opcja się sypie. We wszystkich przebiegach uznał dy
 w 85% za przyczynę pustego raportu, a wylogowywanie w aplikacji ocenił na P2. To rozstrzyga
 sprawę: agent zostaje na Opusie. Sama klasyfikacja nie trafia tu żadnej kategorii.
 
+### Agent: prawdziwy log serwera
+
+Scenariusze syntetyczne układałem sam, więc ostatni zestaw opiera się na prawdziwym logu:
+2000 linii logu serwera SSH z [Loghub](https://github.com/logpai/loghub), publicznego zbioru
+logów do badań ([szczegóły](eval/agent-real/README.md)). Log jest prawdziwy, dwa zgłoszenia
+są moje: „setki nieudanych logowań SSH, czy ktoś się włamał?” (w logu jest ok. 280 nieudanych
+haseł do `root` z jednego adresu w dziesięć minut) oraz „ktoś zalogował się na moje konto
+o 9:30, czy to byłem ja?” (jedyne udane logowanie w pliku, z adresu bez żadnych nieudanych prób).
+
+| wariant | kategoria | prosi człowieka, gdy powinien | trafny dowód | zmyślone dowody | USD / zgłoszenie |
+| --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1,0** | **6 / 6** | **6 / 6** | **0** | **0,126** |
+| agent, Haiku 5.5 | 0,667 | 6 / 6 | 6 / 6 | 0 | 0,0029 |
+| sama klasyfikacja, Opus 5.5 | 1,0 | 6 / 6 | - | - | 0,016 |
+| sama klasyfikacja, Haiku 5.5 | 1,0 | 6 / 6 | - | - | 0,0004 |
+
+Tu sama klasyfikacja radzi sobie z kategorią równie dobrze i tak to raportuję: zgłoszenia
+same mówią, jakiego rodzaju to problem. Agent dokłada dowody. W każdym przebiegu wskazał
+linie ataku i jedyną linię `Accepted password`, czyli dokładnie to, czego człowiek potrzebuje,
+żeby odpowiedzieć na pytanie „czy było włamanie?”. Oba zgłoszenia oznaczył do przeglądu,
+zamiast ogłaszać włamanie, którego log nie pokazuje. Na dużym prawdziwym logu kosztuje też
+więcej, 0,13 USD za zgłoszenie, bo wyniki narzędzi są dłuższe.
+
 ### Dwa etapy: kiedy wołać agenta
 
 `logtriage auto` łączy oba tryby: Haiku klasyfikuje każdy incydent, a do agenta na Opusie
@@ -361,8 +386,8 @@ DECISIONS.md       dlaczego tak, a nie inaczej
 - Etykiety opisałem sam. Przy C02, C36 i C38 oba modele konsekwentnie „mylą się” tak samo,
   co bardziej wskazuje na moją etykietę niż na model. Nie poprawiałem ich po fakcie,
   bo to byłoby dopasowywanie zbioru do wyników. Potrzebna druga osoba do przeglądu.
-- Dane są syntetyczne. Prawdziwe logi są dłuższe, bardziej chaotyczne i wymagałyby
-  anonimizacji przed wysłaniem do zewnętrznego API.
+- Większość danych jest syntetyczna. Prawdziwy log z Loghub to jeden system (SSH) i dwa
+  zgłoszenia. Prawdziwe logi firmowe wymagałyby też anonimizacji przed wysłaniem do API.
 - `get_service_status` to mock z pliku JSON, a nie prawdziwy monitoring.
 - Lambda przetwarza do 50 incydentów z pliku w jednym wywołaniu. Przy dużych plikach
   trzeba by dzielić pracę (np. kolejka zadań w SQS albo Batch API).

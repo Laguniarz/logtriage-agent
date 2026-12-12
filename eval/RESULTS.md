@@ -59,6 +59,17 @@ Latest run: agent-hard-20261212T202526-low.json
 | classify/claude-opus-5-5 | 3 | 0 | 0.0 | 0.583 | 0.25 | 0.25-0.25 | 0.5 |  | 0 | 0.833 | 0 | 0.833 | 1.0 | 0.01441 | 3.06 |
 | classify/claude-haiku-5-5 | 3 | 0 | 0.0 | 0.5 | 0.25 | 0.25-0.25 | 0.5 |  | 0 | 1.0 | 0 | 1.0 | 1.0 | 0.00038 | 2.02 |
 
+## Agent vs classification only (eval/agent-real/)
+
+Latest run: agent-real-20261212T203825-low.json
+
+| configuration | runs | errors | category | both | both (min-max) | right evidence | made-up evidence | asks a human when it should | red herrings cited | consistency | avg steps | USD/case | avg time [s] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| agent/claude-opus-5-5 | 3 | 0 | 1.0 | 1.0 | 1.0-1.0 | 1.0 | 0 | 1.0 | 0 | 1.0 | 3.5 | 0.12642 | 15.66 |
+| agent/claude-haiku-5-5 | 3 | 0 | 0.667 | 0.667 | 0.0-1.0 | 1.0 | 0 | 1.0 | 0 | 0.0 | 3.0 | 0.00288 | 9.81 |
+| classify/claude-opus-5-5 | 3 | 0 | 1.0 | 1.0 | 1.0-1.0 |  | 0 | 1.0 | 0 | 1.0 | 1.0 | 0.01551 | 4.21 |
+| classify/claude-haiku-5-5 | 3 | 0 | 1.0 | 1.0 | 1.0-1.0 |  | 0 | 1.0 | 0 | 1.0 | 1.0 | 0.00044 | 2.8 |
+
 ## Two-stage pipeline (simulated from the saved runs, no API calls)
 
 Haiku classifies everything; the policy decides what goes to the Opus agent.
@@ -150,6 +161,16 @@ evidence while still flagging the ticket for review. I count that as a red herri
 The Haiku agent took the disk at 85% as the cause of T-H5 in every run, rated the T-H6
 outage P2 and the printer P3. Its review flags were right, but on noisy logs it is not
 reliable enough. Classification alone got no category right in this set.
+
+### Real log (2 tickets, eval/agent-real/)
+
+2,000 lines of a real SSH server log from Loghub with two tickets I wrote: a brute-force
+alert (T-R1) and a user unsure about a login on their account (T-R2). All four setups got
+the category right except the Haiku agent once (`access`), so on these tickets the text
+alone is enough to classify. The agent's value here is the evidence: in all 6 Opus runs it
+cited the attack lines from 183.62.140.253 and the single `Accepted password` line, and set
+the review flag instead of declaring a breach. Two tickets on one system is a sanity check
+on real data, not a benchmark. On a long real log the agent costs $0.126 per ticket.
 
 ### Two stages
 

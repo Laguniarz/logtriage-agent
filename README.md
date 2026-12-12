@@ -25,9 +25,11 @@ and on AWS as a Lambda function triggered by uploading a file to S3.
   Haiku alike. The Opus agent gets 89% and cites a correct log entry in 36 of 36 runs.
 - **It says when it does not know.** On 6 hard scenarios, with the cause missing or buried
   among red herrings, the agent found the real cause in 9 of 9 runs and asked for a human in
-  6 of 6 runs where the logs had nothing. Across 108 agent runs it never cited a record
+  6 of 6 runs where the logs had nothing. Across 120 agent runs it never cited a record
   that does not exist.
-<!-- REAL -->
+- **Tested on a real server log, too.** On 2,000 lines of a real SSH log from Loghub the agent
+  pointed to the brute-force source and to the one successful login in every run, and left
+  "was it a breach?" for a human to confirm instead of declaring one.
 - **Cheap where it can be.** Haiku classifies a ticket for $0.0004 with the same priority
   accuracy as Opus on 60 labelled cases. An escalation rule chosen from the saved results
   sends only uncertain and P1 tickets to the agent, and no real P1 slipped past it.
@@ -209,6 +211,30 @@ The Haiku agent is where the cheap option breaks. It took the 85% disk as the ca
 empty report in every run and rated the mobile logout outage P2. That settles it: the
 agent stays on Opus. Classification alone gets no category right on these tickets.
 
+### Agent: a real server log
+
+Synthetic scenarios are my own, so the last set uses a real one: 2,000 lines of an SSH
+server log from [Loghub](https://github.com/logpai/loghub), a public collection of system
+logs for research ([details](eval/agent-real/README.md)). The log is real, the two tickets
+are mine: "hundreds of failed SSH logins, did someone get in?" (the log has about 280 failed
+passwords for `root` from one address in ten minutes) and "someone logged into my account at
+9:30, was it me?" (the only successful login in the file, from an address with no failed
+attempts).
+
+| setup | category | asks a human when it should | right evidence | made-up evidence | USD / ticket |
+| --- | --- | --- | --- | --- | --- |
+| **agent, Opus 5.5** | **1.0** | **6 / 6** | **6 / 6** | **0** | **0.126** |
+| agent, Haiku 5.5 | 0.667 | 6 / 6 | 6 / 6 | 0 | 0.0029 |
+| classification only, Opus 5.5 | 1.0 | 6 / 6 | - | - | 0.016 |
+| classification only, Haiku 5.5 | 1.0 | 6 / 6 | - | - | 0.0004 |
+
+Here classification alone does just as well on the category, and I report it that way:
+the tickets already say what kind of problem it is. What the agent adds is the evidence.
+In every run it cited the attack lines and the single `Accepted password` line, which is
+what a person needs to answer "were we breached?". It flagged both tickets for review
+instead of claiming a breach the log does not show. On a large real log it also costs more,
+$0.13 per ticket, because tool results are longer.
+
 ### Two stages: when to call the agent
 
 `logtriage auto` puts it together: Haiku classifies every incident, and an incident goes to
@@ -362,8 +388,8 @@ DECISIONS.md       why things are the way they are (in Polish)
   in the same way, which points to my label rather than the model. I did not change them
   after seeing the results, because that would be fitting the data to the model.
   A second reviewer is needed.
-- The data is synthetic. Real logs are longer and messier, and would need anonymisation
-  before being sent to an external API.
+- Most of the data is synthetic. The real Loghub log covers one system (SSH) and two tickets.
+  Real company logs would also need anonymisation before being sent to an external API.
 - `get_service_status` is a mock backed by a JSON file, not real monitoring.
 - The Lambda processes up to 50 incidents per file in one invocation. Large files would
   need the work split up (e.g. an SQS work queue or the Batch API).

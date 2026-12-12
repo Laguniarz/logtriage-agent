@@ -75,3 +75,15 @@ przyczynę za każdym razem, a gdy jej w logach nie było, prosił o człowieka.
 **Odrzuciłem:** agenta na Haiku jako tańszy środkowy poziom.
 **Konsekwencje:** agent kosztuje ok. 0,09 USD za zgłoszenie, dlatego działa tylko dla
 zgłoszeń wybranych przez regułę eskalacji.
+
+## 2026-12-12: Prawdziwe logi z Loghub zamiast udostępniania własnych
+**Wybrałem:** publiczny log serwera SSH z Loghub (2000 linii), pobierany skryptem
+z kontrolą SHA-256, oraz loader formatu syslog w samym narzędziu.
+**Dlaczego:** wszystkie wcześniejsze scenariusze były moje, a zarzut „to tylko dane
+syntetyczne” jest najłatwiejszy do postawienia. Loghub to znany zbiór prawdziwych logów
+do badań, więc ktoś może sam sprawdzić, co jest w pliku.
+**Odrzuciłem:** dołączenie pliku do repo, bo licencja Loghub mówi o badaniach i edukacji
+i prosi o odsyłanie do źródła. Odrzuciłem też logi z własnych maszyn, bo wymagałyby
+anonimizacji, a i tak nikt poza mną nie mógłby ich sprawdzić.
+**Konsekwencje:** to tylko dwa zgłoszenia na jednym systemie, więc traktuję je jako
+sprawdzenie na prawdziwych danych, a nie jako benchmark.
