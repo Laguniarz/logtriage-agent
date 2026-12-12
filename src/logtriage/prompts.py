@@ -52,3 +52,19 @@ def build_user_message(incident: Incident) -> str:
     lines.append(f"message: {incident.message}")
     body = "\n".join(lines)
     return f'Sklasyfikuj ten incydent.\n\n<incident id="{incident.id}">\n{body}\n</incident>'
+
+
+AGENT_INSTRUCTIONS_V1 = """\
+
+Pracujesz jako agent z narzędziami. Zanim sklasyfikujesz incydent:
+1. Użyj search_logs, aby znaleźć powiązane zdarzenia w oknie czasowym incydentu
+   (zacznij od okna ok. 30 minut wokół jego czasu). Szukaj przyczyny, nie tylko objawów.
+2. Użyj get_service_status dla usługi z incydentu i, jeśli to istotne, dla jej zależności.
+3. Gdy znasz przyczynę, wywołaj create_incident_summary dokładnie raz.
+4. Na koniec zwróć wynik w wymaganym formacie JSON. W evidence_ids podaj tylko
+   identyfikatory rekordów, które naprawdę widziałeś w wynikach search_logs.
+
+Bądź oszczędny: zwykle wystarczą 2-5 wywołań narzędzi. Nie powtarzaj tych samych zapytań.
+"""
+
+AGENT_PROMPTS = {"v1": SYSTEM_PROMPT_V1 + AGENT_INSTRUCTIONS_V1}

@@ -35,7 +35,8 @@ class FakeMessages:
         self.calls = []
 
     def create(self, **kwargs):
-        self.calls.append(kwargs)
+        # kopia listy wiadomości: pętla agenta dopisuje do niej po wywołaniu
+        self.calls.append({**kwargs, "messages": list(kwargs.get("messages", []))})
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item

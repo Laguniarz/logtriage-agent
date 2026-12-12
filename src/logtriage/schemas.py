@@ -41,3 +41,12 @@ class Classification(BaseModel):
     needs_human_review: bool = Field(
         description="true, gdy dane są niejednoznaczne lub za mało informacji."
     )
+
+
+class TriageReport(Classification):
+    """Końcowy wynik agenta: klasyfikacja plus dowody i podsumowanie."""
+
+    evidence_ids: list[str] = Field(
+        description="Identyfikatory rekordów (z wyników narzędzi), które potwierdzają przyczynę."
+    )
+    summary: str = Field(description="Podsumowanie incydentu dla dyżurnego, 2-4 zdania.")
