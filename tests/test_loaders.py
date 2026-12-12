@@ -66,3 +66,37 @@ def test_non_object_record(tmp_path):
 def test_unsupported_format(tmp_path):
     with pytest.raises(ValueError, match="nieobsługiwany"):
         load_file(tmp_path / "data.xml")
+
+
+def test_ticket_naive_time_is_polish_local_time():
+    # „10.12.2026 03:25” wpisane przez człowieka to czas polski (UTC+1 w grudniu).
+    result = load_tickets_csv(SAMPLES / "tickets.csv")
+    inc = next(i for i in result.incidents if i.id == "INC-1002")
+    assert inc.timestamp.isoformat() == "2026-12-10T02:25:00+00:00"
+
+
+def test_log_naive_time_is_utc():
+    result = load_logs_json(SAMPLES / "logs.json")
+    naive = next(i for i in result.incidents if i.raw.get("ts") == "10.12.2026 02:20:00")
+    assert naive.timestamp.isoformat() == "2026-12-10T02:20:00+00:00"
+
+
+def test_timezone_from_env_and_summer_time(tmp_path, monkeypatch):
+    path = tmp_path / "t.csv"
+    path.write_text(
+        "ticket_id,created_at,service,priority,description\n"
+        "T1,01.07.2026 12:00,shop,P3,lato\n"
+        "T2,2026-07-01T12:00:00Z,shop,P3,jawna strefa\n",
+        encoding="utf-8",
+    )
+    summer = load_file(path).incidents  # domyślnie Europe/Warsaw, latem UTC+2
+    assert summer[0].timestamp.hour == 10
+    assert summer[1].timestamp.hour == 12  # data ze strefą nie jest przesuwana
+    monkeypatch.setenv("LOGTRIAGE_TICKET_TZ", "UTC")
+    assert load_file(path).incidents[0].timestamp.hour == 12
+
+
+def test_unknown_timezone_is_clear_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOGTRIAGE_LOG_TZ", "Mars/Olympus")
+    with pytest.raises(ValueError, match="LOGTRIAGE_LOG_TZ"):
+        load_file(SAMPLES / "logs.json")

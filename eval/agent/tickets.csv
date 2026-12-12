@@ -1,0 +1,13 @@
+ticket_id,created_at,reporter,service,priority,title,description
+T-A1,11.12.2026 09:05,service-desk,checkout-web,P2,Błąd przy składaniu zamówienia,"Klienci dzwonią, że przy składaniu zamówienia wyskakuje błąd. Nie wiem, czy wszyscy."
+T-A2,11.12.2026 09:55,service-desk,product-web,P3,Wolne strony produktów,Strony produktów ładują się bardzo wolno od kilkunastu minut.
+T-A3,11.12.2026 10:10,service-desk,mail,P2,Nie mogę wejść na pocztę,"Nie mogę się zalogować do poczty, pisze że konto jest niedostępne. Pilne, mam spotkanie!"
+T-A4,11.12.2026 11:15,service-desk,mobile-api,P2,Aplikacja mobilna nie działa,"Użytkownicy aplikacji mobilnej piszą w sklepie Google Play, że koszyk się nie otwiera."
+T-A5,11.12.2026 11:45,service-desk,office-wro-router,P3,Wolny internet we Wrocławiu,"W biurze we Wrocławiu internet bardzo wolny, Teams się rwie."
+T-A6,11.12.2026 08:20,service-desk,etl,P3,Puste raporty sprzedaży,Dashboard sprzedaży dziennej jest pusty od rana.
+T-A7,11.12.2026 12:15,service-desk,payment-api,P2,Płatności kartą odrzucane,Kilku klientów zgłasza odrzucone płatności kartą.
+T-A8,11.12.2026 12:50,service-desk,mail-gw,P3,Dziwne maile od nas,Klienci przesyłają nam maile z naszego adresu newsletter z prośbą o zapłatę zaległej faktury. Nie wysyłaliśmy takiej kampanii.
+T-A9,11.12.2026 13:15,service-desk,printers,P3,Drukarka nie drukuje,Drukarka na 2 piętrze nie drukuje.
+T-A10,11.12.2026 13:50,service-desk,api-gateway,P2,API zwraca 502,Część wywołań API kończy się błędem 502.
+T-A11,11.12.2026 14:25,service-desk,fileshare,P3,Pliki się nie otwierają,"Pliki na dysku sieciowym F: nie otwierają się, mają dziwne rozszerzenie."
+T-A12,11.12.2026 07:30,service-desk,backup,P3,Backup nie przeszedł,"Nocny backup bazy nie przeszedł, dostałem maila z błędem."

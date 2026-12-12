@@ -9,6 +9,10 @@ from dotenv import load_dotenv
 DEFAULT_MODEL = "claude-haiku-5-5"  # pojedyncza klasyfikacja
 DEFAULT_AGENT_MODEL = "claude-opus-5-5"  # agent z narzędziami, jeszcze bez osobnej ewaluacji
 DEFAULT_PROMPT = "v2"
+# Daty bez strefy: logi z serwerów zwykle są w UTC, zgłoszenia pisane przez ludzi w czasie lokalnym.
+# Nadpisywane przez LOGTRIAGE_LOG_TZ i LOGTRIAGE_TICKET_TZ (czytane w loaders.py).
+DEFAULT_LOG_TZ = "UTC"
+DEFAULT_TICKET_TZ = "Europe/Warsaw"
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 
 

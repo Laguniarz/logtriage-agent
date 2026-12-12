@@ -1,10 +1,10 @@
 """Wspólny model danych: każdy log i każde zgłoszenie staje się obiektem Incident."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 
 class Source(StrEnum):
@@ -91,8 +91,10 @@ class Incident(BaseModel):
 
     @field_validator("timestamp", mode="after")
     @classmethod
-    def to_utc(cls, value: datetime) -> datetime:
-        # Daty bez strefy traktujemy jako UTC, wszystkie sprowadzamy do UTC.
+    def to_utc(cls, value: datetime, info: ValidationInfo) -> datetime:
+        # Data bez strefy jest w strefie podanej przez loader (context={"tz": ...}),
+        # domyślnie w UTC. Wynik zawsze sprowadzamy do UTC, żeby dało się porównywać czasy.
         if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
+            zone: tzinfo = (info.context or {}).get("tz") or UTC
+            value = value.replace(tzinfo=zone)
         return value.astimezone(UTC)

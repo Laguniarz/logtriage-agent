@@ -1,7 +1,8 @@
 """Etap 4: porównuje zapisane przebiegi ewaluacji i zapisuje tabelę do eval/RESULTS.md.
 
 Uruchom:  uv run python scripts/compare_eval.py [eval/results/*.json]
-Domyślnie bierze najnowszy przebieg dla każdej konfiguracji (model, prompt, effort).
+Domyślnie bierze najnowszy przebieg dla każdej konfiguracji (model, prompt, effort,
+liczba przypadków). Wyniki agenta (eval/results/agent-*.json) trafiają do osobnej tabeli.
 """
 
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 COLUMNS = {
+    "n_cases": "przypadki",
     "model": "model",
     "prompt_version": "prompt",
     "effort": "effort",
@@ -38,8 +40,41 @@ def to_markdown(df: pd.DataFrame) -> str:
     return "\n".join([header, sep, *rows])
 
 
+AGENT_COLUMNS = {
+    "mode": "tryb",
+    "model": "model",
+    "cases": "przypadki",
+    "errors": "błędy",
+    "category_acc": "kategoria",
+    "priority_acc": "priorytet",
+    "both_acc": "oba",
+    "p1_recall": "P1 recall",
+    "evidence_hit_rate": "trafny dowód",
+    "hallucinated_evidence": "zmyślone dowody",
+    "avg_steps": "śr. kroki",
+    "cost_per_case_usd": "USD/przypadek",
+    "latency_avg_s": "śr. czas [s]",
+}
+
+
+def agent_table(path: Path) -> str:
+    """Tabela z najnowszego przebiegu ewaluacji agenta (agent vs sama klasyfikacja)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    cfg = data["config"]
+    rows = []
+    for mode, summary in data["summary"].items():
+        model = cfg["agent_model"] if mode == "agent" else cfg["baseline_model"]
+        rows.append({"mode": mode, "model": model, **summary})
+    df = pd.DataFrame(rows)
+    return to_markdown(df[list(AGENT_COLUMNS)].rename(columns=AGENT_COLUMNS))
+
+
 def main() -> None:
-    paths = [Path(p) for p in sys.argv[1:]] or sorted(Path("eval/results").glob("*.json"))
+    results = Path("eval/results")
+    paths = [Path(p) for p in sys.argv[1:]] or sorted(
+        p for p in results.glob("*.json") if not p.name.startswith("agent-")
+    )
+    agent_runs = sorted(results.glob("agent-*.json"))
     if not paths:
         sys.exit("Brak wyników. Najpierw uruchom scripts/run_eval.py")
 
@@ -48,13 +83,22 @@ def main() -> None:
         data = json.loads(path.read_text(encoding="utf-8"))
         records.append({**data["config"], **data["summary"], "file": path.name})
     df = pd.DataFrame(records)
-    df = df.sort_values("file").drop_duplicates(["model", "prompt_version", "effort"], keep="last")
-    table = df[list(COLUMNS)].rename(columns=COLUMNS).sort_values(["model", "prompt"])
+    df = df.sort_values("file").drop_duplicates(
+        ["model", "prompt_version", "effort", "n_cases"], keep="last"
+    )
+    table = (
+        df[list(COLUMNS)]
+        .rename(columns=COLUMNS)
+        .sort_values(["przypadki", "model", "prompt"], ascending=[False, True, True])
+    )
 
     tags = sorted({t for r in records for t in r["per_tag"]})
     tag_rows = []
     for _, row in df.iterrows():
-        entry = {"konfiguracja": f"{row['model']} / {row['prompt_version']} / {row['effort']}"}
+        entry = {
+            "konfiguracja": f"{row['model']} / {row['prompt_version']} / {row['effort']}"
+            f" / {row['n_cases']}"
+        }
         for tag in tags:
             stats = row["per_tag"].get(tag, {})
             entry[tag] = f"{stats.get('category_acc')} / {stats.get('priority_acc')}"
@@ -72,6 +116,18 @@ def main() -> None:
             "",
             to_markdown(pd.DataFrame(tag_rows)),
             "",
+            *(
+                [
+                    "## Agent z narzędziami vs sama klasyfikacja (eval/agent/)",
+                    "",
+                    f"Najnowszy przebieg: {agent_runs[-1].name}",
+                    "",
+                    agent_table(agent_runs[-1]),
+                    "",
+                ]
+                if agent_runs
+                else []
+            ),
             "## Wnioski",
             "",
             "<!-- Tu piszesz własne wnioski: który wariant wybierasz i dlaczego. -->",

@@ -35,7 +35,13 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("-v", "--verbose", action="store_true", help="pokaż kroki i zapytania")
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="count",
+        default=0,
+        help="-v: kroki agenta, -vv: także zapytania HTTP do API",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_common(p: argparse.ArgumentParser, with_model: bool = True) -> None:
@@ -67,13 +73,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _load(files: list[Path]) -> LoadResult:
+def _load(files: list[Path], details: bool = True) -> LoadResult:
+    """Wczytuje pliki. Błędne rekordy: pełna lista w `load`, jedna linia w pozostałych."""
     missing = [str(f) for f in files if not f.exists()]
     if missing:
         raise FileNotFoundError(f"brak plików: {', '.join(missing)}")
     result = load_many(files)
-    for error in result.errors:
-        print(f"pominięto {error.file} #{error.record}: {error.error}", file=sys.stderr)
+    if details:
+        for error in result.errors:
+            print(f"pominięto {error.file} #{error.record}: {error.error}", file=sys.stderr)
+    elif result.errors:
+        print(
+            f"pominięto {len(result.errors)} błędnych rekordów (szczegóły: logtriage load)",
+            file=sys.stderr,
+        )
     return result
 
 
@@ -113,7 +126,7 @@ def cmd_load(args: argparse.Namespace) -> int:
 def cmd_classify(args: argparse.Namespace) -> int:
     from logtriage.classifier import ClassificationError, Classifier
 
-    selected = _select(_load(args.files).incidents, args.ids, args.limit)
+    selected = _select(_load(args.files, details=False).incidents, args.ids, args.limit)
     classifier = Classifier(_settings(args))
     failed, total_cost = 0, 0.0
     for incident in selected:
@@ -151,7 +164,7 @@ def cmd_triage(args: argparse.Namespace) -> int:
     if not args.ids:
         print("triage wymaga --id (agent jest kilka razy droższy od klasyfikacji)", file=sys.stderr)
         return EXIT_USAGE
-    records = _load(args.files).incidents
+    records = _load(args.files, details=False).incidents
     selected = _select(records, args.ids, None)
     agent = TriageAgent(
         ToolBox(records, load_service_status(args.status)),
@@ -202,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.INFO if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
-    if not args.verbose:
+    if args.verbose < 2:
         logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         return COMMANDS[args.command](args)

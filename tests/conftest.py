@@ -57,6 +57,8 @@ def no_dotenv(monkeypatch):
         "LOGTRIAGE_AGENT_MODEL",
         "LOGTRIAGE_PROMPT",
         "LOGTRIAGE_EFFORT",
+        "LOGTRIAGE_LOG_TZ",
+        "LOGTRIAGE_TICKET_TZ",
     ):
         monkeypatch.delenv(name, raising=False)
 

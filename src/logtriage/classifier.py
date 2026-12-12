@@ -13,6 +13,8 @@ odmowie albo uciętej odpowiedzi rzuciłby błąd walidacji, zanim sprawdzimy st
 Tu najpierw patrzymy na stop_reason, a dopiero potem walidujemy pydantic.
 """
 
+from __future__ import annotations
+
 import logging
 import time
 from dataclasses import dataclass

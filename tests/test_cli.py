@@ -36,9 +36,11 @@ def test_classify_with_fake_api(monkeypatch, capsys):
     fake = FakeClient(fake_response(), fake_response())
     monkeypatch.setattr("anthropic.Anthropic", lambda **_: fake)
     code = cli.main(["classify", TICKETS, "--id", "INC-1001", "INC-1003", "--json"])
-    lines = [json.loads(x) for x in capsys.readouterr().out.strip().splitlines()]
+    out = capsys.readouterr()
+    lines = [json.loads(x) for x in out.out.strip().splitlines()]
     assert code == cli.EXIT_OK
     assert [x["id"] for x in lines] == ["INC-1001", "INC-1003"]
+    assert "pominięto 2 błędnych rekordów" in out.err  # jedna linia zamiast pełnej listy
     assert fake.messages.calls[0]["model"] == "claude-haiku-5-5"  # domyślny model po ewaluacji
 
 
@@ -58,3 +60,16 @@ def test_help_lists_commands(capsys):
         cli.main(["--help"])
     out = capsys.readouterr().out
     assert "classify" in out and "triage" in out
+
+
+def test_verbose_levels_hide_http_logs_unless_vv(monkeypatch):
+    import logging
+
+    from logtriage import cli
+
+    monkeypatch.setattr(cli, "COMMANDS", {"load": lambda args: 0})
+    cli.main(["-v", "load", "x.json"])
+    assert logging.getLogger("httpx2").level == logging.WARNING
+    logging.getLogger("httpx2").setLevel(logging.NOTSET)
+    cli.main(["-vv", "load", "x.json"])
+    assert logging.getLogger("httpx2").level == logging.NOTSET

@@ -1,0 +1,89 @@
+{
+ "checkout-web": {
+  "status": "degraded",
+  "error_rate_pct": 100,
+  "depends_on": [
+   "orders-db"
+  ]
+ },
+ "orders-db": {
+  "status": "down",
+  "disk_used_pct": 100,
+  "depends_on": []
+ },
+ "product-web": {
+  "status": "degraded",
+  "p95_latency_ms": 4800,
+  "depends_on": [
+   "redis-cache"
+  ]
+ },
+ "redis-cache": {
+  "status": "degraded",
+  "memory_used_pct": 100,
+  "depends_on": []
+ },
+ "mail": {
+  "status": "operational",
+  "depends_on": [
+   "active-directory"
+  ]
+ },
+ "active-directory": {
+  "status": "operational",
+  "depends_on": []
+ },
+ "mobile-api": {
+  "status": "degraded",
+  "error_rate_pct": 61,
+  "last_deploy": "2026-12-11T09:58:00Z",
+  "depends_on": []
+ },
+ "office-wro-router": {
+  "status": "degraded",
+  "packet_loss_pct": 28,
+  "depends_on": []
+ },
+ "etl": {
+  "status": "down",
+  "last_success": "2026-12-10T05:00:00Z",
+  "depends_on": []
+ },
+ "payment-api": {
+  "status": "degraded",
+  "error_rate_pct": 100,
+  "depends_on": [
+   "bank-gateway"
+  ]
+ },
+ "mail-gw": {
+  "status": "operational",
+  "outbound_per_min": 1400,
+  "depends_on": []
+ },
+ "printers": {
+  "status": "operational",
+  "depends_on": []
+ },
+ "api-gateway": {
+  "status": "degraded",
+  "error_rate_pct": 34,
+  "depends_on": [
+   "user-service"
+  ]
+ },
+ "user-service": {
+  "status": "degraded",
+  "ready_replicas": "2/5",
+  "depends_on": []
+ },
+ "fileshare": {
+  "status": "degraded",
+  "depends_on": []
+ },
+ "backup": {
+  "status": "degraded",
+  "last_success": "2026-12-10T02:00:00Z",
+  "depends_on": []
+ }
+}

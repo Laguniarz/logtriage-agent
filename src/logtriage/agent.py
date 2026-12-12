@@ -4,6 +4,8 @@ Ręczna pętla (zamiast gotowego Tool Runnera z SDK), bo chcemy kontrolować:
 limit kroków, logowanie każdego kroku do pliku, koszt i weryfikację dowodów.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import time

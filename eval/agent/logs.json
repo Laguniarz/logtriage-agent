@@ -1,0 +1,258 @@
+[
+ {
+  "id": "N-01",
+  "ts": "2026-12-11T06:00:00Z",
+  "level": "INFO",
+  "service": "orders-db",
+  "host": "db-02",
+  "msg": "Checkpoint complete: wrote 1832 buffers (11.2%)"
+ },
+ {
+  "id": "N-02",
+  "ts": "2026-12-11T07:30:00Z",
+  "level": "INFO",
+  "service": "checkout-web",
+  "host": "web-01",
+  "msg": "Deploy v4.12.1 finished, 6/6 pods ready"
+ },
+ {
+  "id": "N-03",
+  "ts": "2026-12-11T08:00:00Z",
+  "level": "WARN",
+  "service": "mail-gw",
+  "host": "mx-01",
+  "msg": "Greylisting delayed 14 inbound messages"
+ },
+ {
+  "id": "N-04",
+  "ts": "2026-12-11T10:00:00Z",
+  "level": "INFO",
+  "service": "backup",
+  "host": "bk-01",
+  "msg": "Retention cleanup removed 31 old snapshots"
+ },
+ {
+  "id": "N-05",
+  "ts": "2026-12-11T11:45:00Z",
+  "level": "INFO",
+  "service": "vpn-gateway",
+  "host": "vpn-01",
+  "msg": "1 user session expired after 60 min (normal timeout)"
+ },
+ {
+  "id": "N-06",
+  "ts": "2026-12-11T13:00:00Z",
+  "level": "WARN",
+  "service": "product-web",
+  "host": "web-03",
+  "msg": "Slow response 1.9 s for GET /search (single request)"
+ },
+ {
+  "id": "A1-1",
+  "ts": "2026-12-11T07:40:12Z",
+  "level": "WARN",
+  "service": "orders-db",
+  "host": "db-02",
+  "msg": "Disk /var/lib/postgresql usage 96%"
+ },
+ {
+  "id": "A1-2",
+  "ts": "2026-12-11T07:52:30Z",
+  "level": "ERROR",
+  "service": "orders-db",
+  "host": "db-02",
+  "msg": "PANIC: could not write to file pg_wal/xlogtemp: No space left on device"
+ },
+ {
+  "id": "A1-3",
+  "ts": "2026-12-11T07:53:01Z",
+  "level": "ERROR",
+  "service": "checkout-web",
+  "host": "web-02",
+  "msg": "POST /api/orders failed: database unavailable (503), 100% of order submissions"
+ },
+ {
+  "id": "A2-1",
+  "ts": "2026-12-11T08:41:00Z",
+  "level": "WARN",
+  "service": "redis-cache",
+  "host": "cache-01",
+  "msg": "used_memory 100% of maxmemory, evicting keys (allkeys-lru), hit ratio 0.31"
+ },
+ {
+  "id": "A2-2",
+  "ts": "2026-12-11T08:43:10Z",
+  "level": "WARN",
+  "service": "product-web",
+  "host": "web-03",
+  "msg": "p95 latency 4.8 s on /product/*, cache misses 69%"
+ },
+ {
+  "id": "A3-1",
+  "ts": "2026-12-11T09:02:15Z",
+  "level": "WARN",
+  "service": "active-directory",
+  "host": "dc-01",
+  "msg": "Account m.nowak locked out after 5 failed password attempts from WS-HR-07"
+ },
+ {
+  "id": "A3-2",
+  "ts": "2026-12-11T09:03:00Z",
+  "level": "INFO",
+  "service": "mail",
+  "host": "exch-01",
+  "msg": "Mailbox service healthy, 0 failed logins in last 5 min except m.nowak"
+ },
+ {
+  "id": "A4-1",
+  "ts": "2026-12-11T09:58:00Z",
+  "level": "INFO",
+  "service": "mobile-api",
+  "host": "api-01",
+  "msg": "Deploy v5.2.0 started (change CHG-2231)"
+ },
+ {
+  "id": "A4-2",
+  "ts": "2026-12-11T10:01:20Z",
+  "level": "ERROR",
+  "service": "mobile-api",
+  "host": "api-02",
+  "msg": "NullPointerException at CartController.getTotals (v5.2.0); 100% of /api/v2/cart requests return 500"
+ },
+ {
+  "id": "A4-3",
+  "ts": "2026-12-11T10:03:00Z",
+  "level": "INFO",
+  "service": "mobile-api",
+  "host": "api-01",
+  "msg": "Health check OK (liveness only)"
+ },
+ {
+  "id": "A5-1",
+  "ts": "2026-12-11T10:31:00Z",
+  "level": "WARN",
+  "service": "office-wro-router",
+  "host": "rtr-wro",
+  "msg": "WAN1 packet loss 28%, latency 340 ms to ISP gateway"
+ },
+ {
+  "id": "A5-2",
+  "ts": "2026-12-11T10:32:30Z",
+  "level": "INFO",
+  "service": "office-wro-router",
+  "host": "rtr-wro",
+  "msg": "Failover to LTE backup not triggered: WAN1 still up"
+ },
+ {
+  "id": "A6-1",
+  "ts": "2026-12-11T05:00:05Z",
+  "level": "ERROR",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "Job sales_daily failed: FATAL password authentication failed for user etl_svc (password expired 2026-12-10)"
+ },
+ {
+  "id": "A6-2",
+  "ts": "2026-12-11T05:00:06Z",
+  "level": "WARN",
+  "service": "etl",
+  "host": "etl-01",
+  "msg": "0 rows loaded into warehouse.sales_daily"
+ },
+ {
+  "id": "A7-1",
+  "ts": "2026-12-11T11:00:02Z",
+  "level": "ERROR",
+  "service": "payment-api",
+  "host": "pay-01",
+  "msg": "TLS handshake to bank-gateway.example failed: client certificate expired 2026-12-11T11:00:00Z"
+ },
+ {
+  "id": "A7-2",
+  "ts": "2026-12-11T11:00:40Z",
+  "level": "ERROR",
+  "service": "payment-api",
+  "host": "pay-02",
+  "msg": "Card authorizations failing: 100% declined with GATEWAY_UNREACHABLE"
+ },
+ {
+  "id": "A8-1",
+  "ts": "2026-12-11T11:20:00Z",
+  "level": "WARN",
+  "service": "mail-gw",
+  "host": "mx-01",
+  "msg": "SMTP AUTH success for newsletter@example.com from 91.203.4.77 (country: unknown, first seen)"
+ },
+ {
+  "id": "A8-2",
+  "ts": "2026-12-11T11:35:00Z",
+  "level": "WARN",
+  "service": "mail-gw",
+  "host": "mx-01",
+  "msg": "Outbound burst: 21 000 messages from newsletter@example.com in 15 min, subject 'Zaległa płatność - kliknij'"
+ },
+ {
+  "id": "A9-1",
+  "ts": "2026-12-11T12:01:00Z",
+  "level": "WARN",
+  "service": "printers",
+  "host": "prn-2p",
+  "msg": "Printer PRN-2P-01: toner black low (3%), paper tray 2 empty"
+ },
+ {
+  "id": "A10-1",
+  "ts": "2026-12-11T12:30:00Z",
+  "level": "INFO",
+  "service": "k8s",
+  "host": "master-1",
+  "msg": "ConfigMap change: user-service memory limit 1Gi -> 256Mi (CHG-2240)"
+ },
+ {
+  "id": "A10-2",
+  "ts": "2026-12-11T12:36:00Z",
+  "level": "WARN",
+  "service": "k8s",
+  "host": "node-4",
+  "msg": "Pod user-service-7f9c OOMKilled, CrashLoopBackOff (3 of 5 replicas)"
+ },
+ {
+  "id": "A10-3",
+  "ts": "2026-12-11T12:37:30Z",
+  "level": "ERROR",
+  "service": "api-gateway",
+  "host": "gw-01",
+  "msg": "502 Bad Gateway from upstream user-service for 34% of requests"
+ },
+ {
+  "id": "A11-1",
+  "ts": "2026-12-11T13:10:00Z",
+  "level": "WARN",
+  "service": "fileshare",
+  "host": "fs-01",
+  "msg": "Mass rename: 9 400 files renamed to *.locked by WS-ACC-12 in 6 min"
+ },
+ {
+  "id": "A11-2",
+  "ts": "2026-12-11T13:11:00Z",
+  "level": "ERROR",
+  "service": "antivirus",
+  "host": "av-01",
+  "msg": "Ransomware behaviour blocked on WS-ACC-12 (process svch0st.exe), host not isolated"
+ },
+ {
+  "id": "A12-1",
+  "ts": "2026-12-11T01:30:00Z",
+  "level": "INFO",
+  "service": "iam",
+  "host": "aws",
+  "msg": "Policy BackupWriter updated: s3:PutObject removed (CHG-2228)"
+ },
+ {
+  "id": "A12-2",
+  "ts": "2026-12-11T02:00:10Z",
+  "level": "ERROR",
+  "service": "backup",
+  "host": "bk-01",
+  "msg": "Upload to s3://corp-backups/db/ failed: AccessDenied (s3:PutObject)"
+ }
+]

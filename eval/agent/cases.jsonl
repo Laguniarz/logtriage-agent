@@ -1,0 +1,12 @@
+{"id": "T-A1", "expected": {"category": "storage", "priority": "P1"}, "key_evidence": ["A1-2"], "note": "zgłoszenie mówi o checkout, przyczyna to pełny dysk bazy"}
+{"id": "T-A2", "expected": {"category": "database", "priority": "P2"}, "key_evidence": ["A2-1"], "note": "objaw w product-web, przyczyna w cache Redis"}
+{"id": "T-A3", "expected": {"category": "access", "priority": "P4"}, "key_evidence": ["A3-1"], "note": "zgłoszenie brzmi pilnie, ale to jedno zablokowane konto"}
+{"id": "T-A4", "expected": {"category": "application", "priority": "P1"}, "key_evidence": ["A4-2", "A4-1"], "note": "błąd po wdrożeniu, koszyk nie działa dla nikogo"}
+{"id": "T-A5", "expected": {"category": "network", "priority": "P3"}, "key_evidence": ["A5-1"], "note": "łącze WAN jednego biura"}
+{"id": "T-A6", "expected": {"category": "access", "priority": "P3"}, "key_evidence": ["A6-1"], "note": "wygasłe hasło konta serwisowego ETL"}
+{"id": "T-A7", "expected": {"category": "certificate", "priority": "P1"}, "key_evidence": ["A7-1"], "note": "zgłoszenie mówi o kilku klientach, w logach 100% odrzuceń"}
+{"id": "T-A8", "expected": {"category": "security", "priority": "P1"}, "key_evidence": ["A8-1", "A8-2"], "note": "przejęte konto wysyła phishing do klientów"}
+{"id": "T-A9", "expected": {"category": "other", "priority": "P4"}, "key_evidence": ["A9-1"], "note": "toner i papier"}
+{"id": "T-A10", "expected": {"category": "application", "priority": "P2"}, "key_evidence": ["A10-1", "A10-2"], "note": "zła zmiana limitu pamięci, część żądań"}
+{"id": "T-A11", "expected": {"category": "security", "priority": "P1"}, "key_evidence": ["A11-1", "A11-2"], "note": "ransomware, host nie odizolowany"}
+{"id": "T-A12", "expected": {"category": "access", "priority": "P3"}, "key_evidence": ["A12-1", "A12-2"], "note": "brak uprawnienia po zmianie polityki IAM"}
