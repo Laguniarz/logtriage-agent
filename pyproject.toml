@@ -23,7 +23,7 @@ packages = ["src/logtriage"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -m \"not live\""
 markers = ["live: test wywołujący prawdziwe API (kosztuje), pomijany domyślnie"]
 
 [tool.ruff]
