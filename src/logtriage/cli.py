@@ -48,7 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_common(p: argparse.ArgumentParser, with_model: bool = True) -> None:
-        p.add_argument("files", nargs="+", type=Path, help=".json, .jsonl or .csv files")
+        p.add_argument(
+            "files", nargs="+", type=Path, help=".json, .jsonl, .log (syslog) or .csv files"
+        )
         p.add_argument("--json", action="store_true", help="output as JSON Lines (for scripts)")
         if with_model:
             p.add_argument("--id", nargs="+", dest="ids", help="only records with these ids")
@@ -108,7 +110,7 @@ def _load(files: list[Path], settings: Settings, details: bool = True) -> LoadRe
     missing = [str(f) for f in files if not f.exists()]
     if missing:
         raise FileNotFoundError(f"missing files: {', '.join(missing)}")
-    result = load_many(files, settings.log_tz, settings.ticket_tz)
+    result = load_many(files, settings.log_tz, settings.ticket_tz, settings.syslog_year)
     if details:
         for error in result.errors:
             print(f"skipped {error.file} #{error.record}: {error.error}", file=sys.stderr)

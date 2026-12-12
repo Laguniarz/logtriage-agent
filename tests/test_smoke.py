@@ -42,3 +42,9 @@ def test_bad_timezone(monkeypatch, name):
     monkeypatch.setenv(name, "Mars/Olympus")
     with pytest.raises(ValueError, match=f"{name}.*unknown time zone"):
         get_settings()
+
+
+def test_syslog_year(monkeypatch):
+    assert get_settings().syslog_year is None
+    monkeypatch.setenv("LOGTRIAGE_SYSLOG_YEAR", "2026")
+    assert get_settings().syslog_year == 2026

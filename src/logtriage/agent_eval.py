@@ -49,8 +49,22 @@ class AgentCase(BaseModel):
     id: str  # ticket id in the scenario's tickets.csv
     expected: AgentExpected
     key_evidence: list[str] = []  # empty: the cause is not in the logs
+    # For real logs with hundreds of relevant lines: every record whose message contains
+    # this text counts as key evidence (resolved against the loaded data).
+    key_evidence_contains: str | None = None
     distractors: list[str] = []  # red herrings that must not be cited as evidence
     note: str = ""
+
+
+def resolve_evidence(case: AgentCase, incidents: dict[str, Incident]) -> AgentCase:
+    """Expands key_evidence_contains into record ids."""
+    if not case.key_evidence_contains:
+        return case
+    text = case.key_evidence_contains
+    found = [i.id for i in incidents.values() if i.source == "log" and text in i.message]
+    if not found:
+        raise ValueError(f"{case.id}: no record contains {text!r}")
+    return case.model_copy(update={"key_evidence": [*case.key_evidence, *found]})
 
 
 def load_agent_cases(path: str | Path) -> list[AgentCase]:
@@ -206,6 +220,7 @@ def run_agent_eval(
     missing = [c.id for c in cases if c.id not in incidents]
     if missing:
         raise ValueError(f"tickets missing from the agent eval data: {missing}")
+    cases = [resolve_evidence(c, incidents) for c in cases]
     jobs = [(case, run) for run in range(1, repeats + 1) for case in cases]
 
     def work(job: tuple[AgentCase, int]) -> AgentOutcome:

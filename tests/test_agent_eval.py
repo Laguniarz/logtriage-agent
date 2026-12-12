@@ -200,3 +200,50 @@ def test_review_and_distractor_scoring(tmp_path, settings):
     assert o.distractors_cited == ["H4-d1"] and o.evidence_hit is False
     summary = summarize_agent([o])
     assert summary["distractor_evidence"] == 1 and summary["review_acc"] is None
+
+
+REAL = Path(__file__).resolve().parents[1] / "eval" / "agent-real"
+
+
+def test_key_evidence_pattern_is_resolved(tmp_path):
+    from logtriage.agent_eval import AgentCase, resolve_evidence
+    from logtriage.models import Incident
+
+    def log(i, msg):
+        return Incident(
+            id=i,
+            source="log",
+            timestamp="2026-12-10T10:00:00Z",
+            service="sshd",
+            severity="warning",
+            message=msg,
+        )
+
+    incidents = {
+        "a": log("a", "Failed password for root from 192.0.2.1"),
+        "b": log("b", "Failed password for root from 192.0.2.99"),
+    }
+    case = AgentCase.model_validate(
+        {"id": "T", "expected": {"category": "security"}, "key_evidence_contains": "192.0.2.1 "}
+    )
+    with pytest.raises(ValueError, match="no record contains"):
+        resolve_evidence(case, incidents)
+    case = case.model_copy(update={"key_evidence_contains": "192.0.2.1"})
+    assert resolve_evidence(case, incidents).key_evidence == ["a"]
+
+
+@pytest.mark.skipif(
+    not (REAL / "OpenSSH_2k.log").exists(), reason="run scripts/fetch_loghub.py first"
+)
+def test_real_dataset_is_consistent():
+    from logtriage.agent_eval import resolve_evidence
+
+    loaded = load_many([REAL / "OpenSSH_2k.log", REAL / "tickets.csv"], syslog_year=2026)
+    assert not loaded.errors and len(loaded.incidents) == 2002
+    incidents = {i.id: i for i in loaded.incidents}
+    for case in load_agent_cases(REAL / "cases.jsonl"):
+        resolved = resolve_evidence(case, incidents)
+        assert resolved.key_evidence, case.id
+        ticket = incidents[case.id]
+        last = max(incidents[e].timestamp for e in resolved.key_evidence)
+        assert timedelta(0) < ticket.timestamp - last <= timedelta(minutes=30), case.id

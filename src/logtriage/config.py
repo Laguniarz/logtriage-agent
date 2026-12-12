@@ -37,6 +37,7 @@ class Settings:
     agent_model: str = DEFAULT_AGENT_MODEL
     log_tz: str = DEFAULT_LOG_TZ
     ticket_tz: str = DEFAULT_TICKET_TZ
+    syslog_year: int | None = None  # syslog lines carry no year; None = infer
 
     def __post_init__(self) -> None:
         if self.effort not in EFFORT_LEVELS:
@@ -72,4 +73,5 @@ def get_settings() -> Settings:
         agent_model=env("LOGTRIAGE_AGENT_MODEL", DEFAULT_AGENT_MODEL),
         log_tz=env("LOGTRIAGE_LOG_TZ", DEFAULT_LOG_TZ),
         ticket_tz=env("LOGTRIAGE_TICKET_TZ", DEFAULT_TICKET_TZ),
+        syslog_year=int(year) if (year := env("LOGTRIAGE_SYSLOG_YEAR")) else None,
     )

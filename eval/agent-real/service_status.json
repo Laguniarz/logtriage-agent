@@ -1,0 +1,8 @@
+{
+ "sshd": {
+  "status": "operational",
+  "host": "LabSZ",
+  "note": "brak danych o obciążeniu, monitoring widzi tylko dostępność portu 22",
+  "depends_on": []
+ }
+}

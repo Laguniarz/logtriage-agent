@@ -63,6 +63,7 @@ def no_dotenv(monkeypatch):
         "LOGTRIAGE_MAX_RETRIES",
         "LOGTRIAGE_MAX_INCIDENTS",
         "LOGTRIAGE_WORKERS",
+        "LOGTRIAGE_SYSLOG_YEAR",
     ):
         monkeypatch.delenv(name, raising=False)
 

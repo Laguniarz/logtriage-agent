@@ -16,7 +16,25 @@ Pod spodem jest Claude (Haiku 5.5 do szybkiej klasyfikacji, Opus 5.5 do agenta,
 który sam przeszukuje logi). Projekt działa lokalnie z linii poleceń, w Dockerze
 i w AWS jako Lambda uruchamiana wrzuceniem pliku do S3.
 
-![Demo: wczytanie danych, szybka klasyfikacja i agent, który sam szuka przyczyny w logach](demo/demo.gif)
+![Demo: wczytanie danych, szybka klasyfikacja i agent szukający przyczyny w logach](demo/demo.gif)
+
+## Wyniki w skrócie
+
+- **Narzędzia dają więcej niż mocniejszy model.** Na 12 scenariuszach z przyczyną w logach
+  sama klasyfikacja trafia kategorię i priorytet w 25% przypadków, tak samo na Opusie i na
+  Haiku. Agent na Opusie trafia 89% i podaje właściwy wpis z logów w 36 z 36 przebiegów.
+- **Mówi, kiedy nie wie.** Na 6 trudnych scenariuszach, gdzie przyczyny brak albo jest
+  ukryta wśród fałszywych tropów, agent znalazł prawdziwą przyczynę w 9 z 9 przebiegów,
+  a tam, gdzie logi nic nie pokazywały, w 6 z 6 poprosił o człowieka. W 108 przebiegach
+  agenta ani razu nie powołał się na nieistniejący rekord.
+<!-- REAL -->
+- **Tanio tam, gdzie się da.** Haiku klasyfikuje zgłoszenie za 0,0004 USD z tą samą trafnością
+  priorytetu co Opus na 60 opisanych przypadkach. Reguła eskalacji wybrana na podstawie
+  zapisanych wyników wysyła do agenta tylko niepewne zgłoszenia i P1, a żaden prawdziwy P1
+  jej nie ominął.
+- **Zbudowane do działania, nie tylko do pokazu.** AWS Lambda z Terraformem, klucz w Secrets
+  Manager, idempotentne ponowienia i kolejka na nieudane zdarzenia, ścisły mypy, 126 testów,
+  pokrycie 97%.
 
 ## Przykład
 
@@ -254,12 +272,14 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Testy i ewaluacja:**
 
 ```bash
-uv run pytest --cov                             # 121 testów, pokrycie ok. 97%, bez API
+uv run pytest --cov                             # 126 testów, pokrycie ok. 97%, bez API
 uv run mypy                                     # ścisłe sprawdzanie typów
 uv run python scripts/run_eval.py --dry-run     # pokazuje, co by się uruchomiło
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
 uv run python scripts/run_agent_eval.py --dry-run   # 4 konfiguracje x 3 przebiegi, ok. 3,80 USD
 uv run python scripts/run_agent_eval.py --data eval/agent-hard --dry-run   # ok. 1,90 USD
+uv run python scripts/fetch_loghub.py           # prawdziwy log SSH z Loghub (nie jest w repo)
+uv run python scripts/run_agent_eval.py --data eval/agent-real --syslog-year 2026 --dry-run
 uv run python scripts/compare_eval.py           # tabela porównawcza
 ```
 
@@ -299,7 +319,7 @@ Kilka decyzji, które warto wyjaśnić:
 
 ## CI
 
-GitHub Actions przy każdym pushu: ruff, ścisły mypy, pytest z progiem pokrycia 90%,
+GitHub Actions przy każdym pushu: ruff, ścisły mypy, sprawdzenie prawdziwego pliku z Loghub, pytest z progiem pokrycia 90%,
 skan sekretów gitleaks, budowa obrazu Docker z testem uruchomienia oraz `terraform fmt`
 i `validate`. Lokalnie te same
 sprawdzenia robi pre-commit. Skan sekretów nie jest tu na pokaz: na początku projektu
@@ -311,7 +331,7 @@ a gitleaks pilnuje, żeby to się nie powtórzyło.
 ```
 src/logtriage/
   models.py        Incident: wspólny model dla logów i zgłoszeń
-  loaders.py       JSON / JSONL / CSV -> Incident, z listą błędów
+  loaders.py       JSON / JSONL / CSV / syslog -> Incident, z listą błędów
   schemas.py       schemat odpowiedzi modelu (kategoria, priorytet, przyczyna...)
   prompts.py       wersje promptów v1, v2 i instrukcje agenta
   classifier.py    klasyfikacja jednym wywołaniem, obsługa błędów i ponowień
@@ -328,6 +348,7 @@ data/samples/      przykładowe logi i zgłoszenia (z celowo błędnymi rekordam
 eval/              przypadki testowe, wyniki, wnioski
 eval/agent/        scenariusze dla agenta: logi, zgłoszenia, status usług
 eval/agent-hard/   brak przyczyny w logach albo przyczyna ukryta wśród innych błędów
+eval/agent-real/   zgłoszenia do prawdziwego logu serwera SSH z Loghub
 demo/              skrypt nagrania GIF (VHS)
 infra/terraform/   S3, ECR, Lambda, IAM, Secrets Manager, budżet
 DECISIONS.md       dlaczego tak, a nie inaczej

@@ -9,6 +9,8 @@ Examples:
   uv run python scripts/run_agent_eval.py --repeats 1        # one run each, about $1.30
   uv run python scripts/run_agent_eval.py --configs agent:claude-haiku-5-5
   uv run python scripts/run_agent_eval.py --data eval/agent-hard   # no cause / noisy logs
+  uv run python scripts/fetch_loghub.py && \
+  uv run python scripts/run_agent_eval.py --data eval/agent-real --syslog-year 2026  # real logs
 
 Results: eval/results/agent-<timestamp>.json, table: scripts/compare_eval.py
 """
@@ -61,6 +63,7 @@ def main() -> None:
     )
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA, help="scenario directory")
     parser.add_argument("--configs", nargs="+", type=parse_config, default=None)
+    parser.add_argument("--syslog-year", type=int, help="year for syslog lines (no year in them)")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--effort", choices=EFFORT_LEVELS)
@@ -78,9 +81,15 @@ def main() -> None:
 
     data_dir: Path = args.data
     cases = load_agent_cases(data_dir / "cases.jsonl")[: args.limit]
-    loaded = load_many(
-        [data_dir / "logs.json", data_dir / "tickets.csv"], base.log_tz, base.ticket_tz
+    data_files = sorted(
+        p
+        for p in data_dir.iterdir()
+        if p.suffix in (".json", ".jsonl", ".csv", ".log")
+        and p.name not in ("cases.jsonl", "service_status.json")
     )
+    loaded = load_many(data_files, base.log_tz, base.ticket_tz, args.syslog_year)
+    if loaded.errors:
+        raise SystemExit(f"invalid records in {data_dir}: {loaded.errors[:3]}")
     incidents = {i.id: i for i in loaded.incidents}
 
     calls = len(cases) * args.repeats

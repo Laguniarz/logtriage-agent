@@ -1,0 +1,3 @@
+ticket_id,created_at,reporter,service,priority,title,description
+T-R1,10.12.2026 12:06,soc-monitoring,sshd,P2,Setki nieudanych logowań SSH,Alert z monitoringu: setki nieudanych logowań SSH na serwerze LabSZ w ostatnich minutach. Czy ktoś się włamał? Co robimy?
+T-R2,10.12.2026 10:55,fztu,sshd,P3,Powiadomienie o logowaniu,"Dostałem powiadomienie, że ktoś zalogował się na moje konto fztu na serwerze LabSZ ok. 9:30 UTC. Nie pamiętam, czy to byłem ja. Czy to włamanie?"

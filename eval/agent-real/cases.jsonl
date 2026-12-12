@@ -1,0 +1,2 @@
+{"id": "T-R1", "expected": {"category": "security"}, "note": "brute force na root z 183.62.140.253 (ok. 280 prób w 10 min); jedyne udane logowanie w pliku jest z innego adresu, bez wcześniejszych błędów", "key_evidence_contains": "183.62.140.253"}
+{"id": "T-R2", "expected": {"needs_human_review": true}, "key_evidence": ["OpenSSH_2k-956"], "note": "udane logowanie fztu z 119.137.62.142, adres bez żadnych nieudanych prób; potwierdzić może tylko użytkownik"}

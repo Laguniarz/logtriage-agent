@@ -18,6 +18,22 @@ and on AWS as a Lambda function triggered by uploading a file to S3.
 
 ![Demo: loading data, fast classification, and the agent finding the root cause in the logs](demo/demo.gif)
 
+## Results at a glance
+
+- **Tools matter more than a bigger model.** On 12 scenarios where the cause is in the logs,
+  classification alone gets category and priority right in 25% of cases, on Opus and on
+  Haiku alike. The Opus agent gets 89% and cites a correct log entry in 36 of 36 runs.
+- **It says when it does not know.** On 6 hard scenarios, with the cause missing or buried
+  among red herrings, the agent found the real cause in 9 of 9 runs and asked for a human in
+  6 of 6 runs where the logs had nothing. Across 108 agent runs it never cited a record
+  that does not exist.
+<!-- REAL -->
+- **Cheap where it can be.** Haiku classifies a ticket for $0.0004 with the same priority
+  accuracy as Opus on 60 labelled cases. An escalation rule chosen from the saved results
+  sends only uncertain and P1 tickets to the agent, and no real P1 slipped past it.
+- **Built to run, not just to demo.** AWS Lambda with Terraform, the key in Secrets Manager,
+  idempotent retries and a dead-letter queue, strict mypy, 126 tests, 97% coverage.
+
 ## Example
 
 A ticket from `data/samples/tickets.csv` processed by the Lambda on AWS
@@ -257,12 +273,14 @@ docker run --rm --env-file .env logtriage classify data/samples/tickets.csv --li
 **Tests and evaluation:**
 
 ```bash
-uv run pytest --cov                             # 121 tests, ~97% coverage, no API calls
+uv run pytest --cov                             # 126 tests, ~97% coverage, no API calls
 uv run mypy                                     # strict type check
 uv run python scripts/run_eval.py --dry-run     # shows what would run and the cost
 uv run python scripts/run_eval.py --model claude-haiku-5-5 --prompt v2 --repeats 3
 uv run python scripts/run_agent_eval.py --dry-run   # 4 configurations x 3 runs, about $3.80
 uv run python scripts/run_agent_eval.py --data eval/agent-hard --dry-run   # about $1.90
+uv run python scripts/fetch_loghub.py           # real SSH log from Loghub (not committed)
+uv run python scripts/run_agent_eval.py --data eval/agent-real --syslog-year 2026 --dry-run
 uv run python scripts/compare_eval.py           # comparison table
 ```
 
@@ -302,7 +320,7 @@ A few decisions worth explaining:
 
 ## CI
 
-GitHub Actions on every push: ruff, strict mypy, pytest with a 90% coverage threshold,
+GitHub Actions on every push: ruff, strict mypy, a check of the real Loghub file, pytest with a 90% coverage threshold,
 a gitleaks secret scan, a Docker build with a smoke test, and `terraform fmt` and `validate`. Pre-commit runs the same checks locally.
 The secret scan is not there for show: early in the project GitHub blocked my push because
 a real key had ended up in `.env.example`. I revoked the key, and gitleaks makes sure
@@ -313,7 +331,7 @@ it does not happen again.
 ```
 src/logtriage/
   models.py        Incident: one model for logs and tickets
-  loaders.py       JSON / JSONL / CSV -> Incident, with an error list
+  loaders.py       JSON / JSONL / CSV / syslog -> Incident, with an error list
   schemas.py       model output schema (category, priority, cause...)
   prompts.py       prompt versions v1, v2 and agent instructions
   classifier.py    single-call classification, error handling and retries
@@ -330,6 +348,7 @@ data/samples/      sample logs and tickets (with deliberately broken records)
 eval/              test cases, results, conclusions
 eval/agent/        agent scenarios: logs, tickets, service status
 eval/agent-hard/   no cause in the logs, or the cause buried in unrelated errors
+eval/agent-real/   tickets against a real SSH server log from Loghub
 demo/              GIF recording script (VHS)
 infra/terraform/   S3, ECR, Lambda, IAM, Secrets Manager, budget
 DECISIONS.md       why things are the way they are (in Polish)

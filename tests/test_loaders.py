@@ -107,3 +107,39 @@ def test_loaders_ignore_environment(monkeypatch):
     result = load_tickets_csv(SAMPLES / "tickets.csv")
     inc = next(i for i in result.incidents if i.id == "INC-1002")
     assert inc.timestamp.isoformat() == "2026-12-10T02:25:00+00:00"
+
+
+SYSLOG = """\
+Dec 10 06:55:46 web-01 sshd[24200]: Invalid user admin from 192.0.2.10
+Dec 10 06:55:48 web-01 sshd[24200]: Failed password for invalid user admin from 192.0.2.10 port 22
+Dec  9 23:59:59 web-01 kernel: Out of memory: Killed process 4242 (java)
+Dec 10 07:00:01 web-01 CRON[311]: pam_unix(cron:session): session opened for user root
+Dec 10 07:01:00 web-01 nginx: [error] connect() failed to upstream
+this is not syslog
+"""
+
+
+def test_syslog(tmp_path):
+    path = tmp_path / "auth.log"
+    path.write_text(SYSLOG, encoding="utf-8")
+    result = load_file(path, syslog_year=2026)
+    assert [i.id for i in result.incidents] == ["auth-1", "auth-2", "auth-3", "auth-4", "auth-5"]
+    assert [e.record for e in result.errors] == [6]
+    first, _, oom, cron, nginx = result.incidents
+    assert first.timestamp.isoformat() == "2026-12-10T06:55:46+00:00"
+    assert first.service == "sshd" and first.host == "web-01"
+    assert first.severity == Severity.WARNING
+    assert oom.severity == Severity.CRITICAL and oom.timestamp.day == 9
+    assert cron.severity == Severity.INFO and cron.service == "cron"
+    assert nginx.severity == Severity.ERROR and nginx.service == "nginx"
+
+
+def test_syslog_year_is_inferred_and_never_in_the_future(tmp_path):
+    from datetime import UTC, datetime
+
+    path = tmp_path / "auth.log"
+    path.write_text(SYSLOG, encoding="utf-8")
+    incidents = load_file(path).incidents
+    now = datetime.now(UTC)
+    assert all(i.timestamp.year in (now.year, now.year - 1) for i in incidents)
+    assert all(i.timestamp.timestamp() <= now.timestamp() + 86400 for i in incidents)
