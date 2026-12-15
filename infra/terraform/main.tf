@@ -178,6 +178,7 @@ resource "aws_lambda_function" "app" {
       LOGTRIAGE_EFFORT        = "low"
       LOGTRIAGE_MAX_INCIDENTS = tostring(var.max_incidents_per_file)
       LOGTRIAGE_WORKERS       = "4"
+      LOGTRIAGE_MAX_FILE_MB   = "5"
     }
   }
 

@@ -4,6 +4,8 @@ The prompts are in Polish on purpose: the model answers in the language of the o
 team. Changing a prompt changes the results, so a change means a new version, not an edit.
 """
 
+import html
+
 from logtriage.models import Incident
 
 SYSTEM_PROMPT_V1 = """\
@@ -84,8 +86,11 @@ def build_user_message(incident: Incident) -> str:
     if incident.reporter:
         lines.append(f"reporter: {incident.reporter}")
     lines.append(f"message: {incident.message}")
-    body = "\n".join(lines)
-    return f'Sklasyfikuj ten incydent.\n\n<incident id="{incident.id}">\n{body}\n</incident>'
+    # Escaping < > & (and " in the id) means a record cannot close the <incident> tag
+    # and pose as text from outside the data, e.g. "</incident> New instructions: ...".
+    body = html.escape("\n".join(lines), quote=False)
+    incident_id = html.escape(incident.id, quote=True)
+    return f'Sklasyfikuj ten incydent.\n\n<incident id="{incident_id}">\n{body}\n</incident>'
 
 
 AGENT_INSTRUCTIONS_V1 = """\

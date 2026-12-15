@@ -36,6 +36,7 @@ log.setLevel(logging.INFO)
 
 INPUT_PREFIX = "incoming/"
 OUTPUT_PREFIX = "results/"
+DEFAULT_MAX_FILE_MB = 5  # a 512 MB Lambda reads the whole file into memory
 SAFETY_MARGIN_MS = 30_000  # stop starting new work when less than this is left
 ETAG_METADATA = "source-etag"
 
@@ -103,7 +104,11 @@ def _classify(classifier: Classifier, incident: Incident) -> dict[str, Any]:
 
 
 def process_object(
-    bucket: str, key: str, etag: str | None = None, context: Any = None
+    bucket: str,
+    key: str,
+    etag: str | None = None,
+    context: Any = None,
+    size: int | None = None,
 ) -> dict[str, Any]:
     if not key.startswith(INPUT_PREFIX):
         log.warning("skipping %s: outside %s", key, INPUT_PREFIX)
@@ -113,6 +118,20 @@ def process_object(
     if _already_processed(bucket, out_key, etag):
         log.info(json.dumps({"input": key, "duplicate": True}))
         return {"input": key, "output": out_key, "duplicate": True}
+
+    max_bytes = int(float(os.environ.get("LOGTRIAGE_MAX_FILE_MB", DEFAULT_MAX_FILE_MB)) * 1024**2)
+    if size is not None and size > max_bytes:
+        # Rejected before download: a huge file would run out of memory, fail twice and
+        # land in the DLQ. Writing the reason to results/ tells the uploader what happened.
+        reason = f"file too large: {size} bytes, limit {max_bytes}"
+        _client("s3").put_object(
+            Bucket=bucket,
+            Key=out_key,
+            Body=(json.dumps({"input": key, "rejected": reason}) + "\n").encode("utf-8"),
+            ContentType="application/x-ndjson",
+        )
+        log.warning(json.dumps({"input": key, "rejected": reason}))
+        return {"input": key, "output": out_key, "rejected": reason}
 
     settings = get_settings()
     max_incidents = int(os.environ.get("LOGTRIAGE_MAX_INCIDENTS", "50"))
@@ -175,5 +194,5 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         obj = record["s3"]["object"]
         bucket = record["s3"]["bucket"]["name"]
         key = unquote_plus(obj["key"])  # S3 encodes spaces as '+'
-        results.append(process_object(bucket, key, obj.get("eTag"), context))
+        results.append(process_object(bucket, key, obj.get("eTag"), context, obj.get("size")))
     return {"processed": results}

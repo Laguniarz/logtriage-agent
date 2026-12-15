@@ -70,8 +70,8 @@ def aws(monkeypatch):
     return SimpleNamespace(s3=s3, secrets=secrets, api=fake_api)
 
 
-def event(key, etag=None):
-    obj = {"key": key, **({"eTag": etag} if etag else {})}
+def event(key, etag=None, size=None):
+    obj = {"key": key, **({"eTag": etag} if etag else {}), **({"size": size} if size else {})}
     return {"Records": [{"s3": {"bucket": {"name": "b"}, "object": obj}}]}
 
 
@@ -150,3 +150,12 @@ def test_api_error_is_recorded_per_incident(aws, monkeypatch):
     assert summary["failed"] == 1 and summary["classified"] == 1
     lines = read_lines(aws.s3, summary["output"])
     assert "refused" in lines[0]["error"]
+
+
+def test_oversized_file_is_rejected_before_download(aws, monkeypatch):
+    monkeypatch.setenv("LOGTRIAGE_MAX_FILE_MB", "1")
+    out = aws_handler.handler(event("incoming/big.csv", size=2 * 1024**2))
+    assert "file too large" in out["processed"][0]["rejected"]
+    assert aws.s3.downloads == 0
+    assert aws.api.messages.calls == []
+    assert "file too large" in read_lines(aws.s3, "results/big.jsonl")[0]["rejected"]

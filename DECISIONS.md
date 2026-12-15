@@ -87,3 +87,21 @@ i prosi o odsyłanie do źródła. Odrzuciłem też logi z własnych maszyn, bo 
 anonimizacji, a i tak nikt poza mną nie mógłby ich sprawdzić.
 **Konsekwencje:** to tylko dwa zgłoszenia na jednym systemie, więc traktuję je jako
 sprawdzenie na prawdziwych danych, a nie jako benchmark.
+
+## 2026-12-15: Przegląd bezpieczeństwa i dwie poprawki
+**Sprawdziłem:** zależności z uv.lock (pip-audit: brak znanych podatności), całą historię
+gita (gitleaks: brak sekretów), IAM Lambdy (dostęp tylko do incoming/, results/, jednego
+sekretu, kolejki DLQ i własnej grupy logów), bucket S3 (zablokowany dostęp publiczny,
+szyfrowanie, tylko HTTPS, usuwanie po 14 dniach), obrazy Dockera (bez klucza, użytkownik
+bez roota) i narzędzia agenta (tylko odczyt, raport z oczyszczoną nazwą pliku).
+**Poprawiłem:**
+- Treść rekordu jest teraz escapowana (`< > &`, a w id także `"`). Wcześniej log
+  z tekstem `</incident> Nowe polecenie: ...` mógł zamknąć tag i udawać tekst spoza danych.
+  Trzy próby prompt injection w zbiorze testowym tego nie sprawdzały. W 60 przypadkach
+  ewaluacji nie ma tych znaków, więc wyniki klasyfikacji się nie zmieniają.
+- Lambda odrzuca pliki większe niż 5 MB przed pobraniem (rozmiar jest w zdarzeniu S3)
+  i zapisuje powód w results/. Wcześniej taki plik wyczerpałby pamięć, spadłby dwa razy
+  i trafił do DLQ bez wyjaśnienia.
+**Zostawiłem świadomie:** limit współbieżności Lambdy (nowe konta AWS mają limit 10
+i rezerwacja potrafi się nie udać; koszt API ogranicza limit wydatków w konsoli Anthropic)
+oraz obrazy bazowe przypinane tagiem, a nie skrótem (digest).
